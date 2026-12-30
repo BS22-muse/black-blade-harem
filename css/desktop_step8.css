@@ -1,0 +1,19 @@
+/* STEP8 桌機 16:9 模式（2026-12-30）：隱藏手機搖桿、收斂菱形、鍵盤/滑鼠/手把提示。
+   僅 body.desktopStep8 生效；手機版面不動。低耗能：無動畫、無 shadowBlur、無 backdrop 大面積模糊。 */
+#desktopHintStep8{display:none}
+body.desktopStep8 #touch{display:none!important}              /* 手機搖桿＋圓鈕隱藏 */
+body.desktopStep8 #joySide1010{display:none!important}         /* 疾跑/閃避圓鈕隱藏（Shift/F 取代） */
+body.desktopStep8 #kbdFab{display:none!important}              /* 觸控切換鈕桌機不需要 */
+body.desktopStep8 #combat{transform:scale(.72);transform-origin:bottom right;opacity:.55}
+body.desktopStep8 #combat:hover{opacity:1}                     /* 菱形收斂：縮小半透明，hover 全顯 */
+body.desktopStep8 #itemBar{transform:scale(.9);transform-origin:top right}
+body.desktopStep8 #desktopHintStep8{display:flex;position:fixed;left:12px;bottom:10px;z-index:40;
+  max-width:min(880px,calc(100vw - 340px));flex-wrap:wrap;gap:4px 12px;align-items:center;
+  padding:7px 12px;border-radius:10px;background:rgba(10,15,25,.72);color:#dff6ff;
+  font-size:12.5px;line-height:1.5;pointer-events:auto;user-select:none}
+body.desktopStep8 #desktopHintStep8 b{color:#ffe600;font-weight:700}
+body.desktopStep8 #desktopHintStep8 .padOn{color:#7dff9a}
+#desktopHintStep8 button{pointer-events:auto;background:rgba(255,255,255,.12);color:#dff6ff;
+  border:1px solid rgba(255,255,255,.35);border-radius:7px;padding:2px 9px;font-size:12px;cursor:pointer}
+body.desktopStep8.hintOffStep8 #desktopHintStep8 .hintBody{display:none}
+@media (max-width:1279px){body.desktopStep8 #desktopHintStep8{max-width:calc(100vw - 24px);font-size:11.5px}}
