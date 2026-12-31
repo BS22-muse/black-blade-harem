@@ -133,7 +133,7 @@ function bossReqLevel(floor) {
 }
 function partnerMaxHp() {
   const c = CHARACTER_ROSTER[S.player.partnerId];
-  return c ? Math.ceil((c.baseHp + (S.player.level - 1) * 30) * 2.5) : 0;
+  return c ? Math.ceil((c.baseHp + (S.player.level - 1) * 30) * 2.5 * (newYearEquipped35() ? 1.05 : 1)) : 0; /* 3-5 新年套裝搭檔HP+5% */
 }
 function ensureTeamState() {
   const p = S.player;
@@ -550,7 +550,7 @@ function newPlayer() {
     level: 1,
     exp: 0,
     col: 100,
-    playerName: "無名轉生者",
+    playerName: "轉生者", name: "轉生者", onboarding: { step: "INTRO_BEACH", introChoice: null }, /* 3-3 */
     capeColor: "deepBlue",
     hasSeenIntro: false,
     hasSeenFieldGuide: false,
@@ -625,7 +625,10 @@ function newPlayer() {
     achStats: {},
     bossMaxHit: {},
     floorDeaths: {},
-    _earlySupportGranted: false
+    _earlySupportGranted: false,
+    guild: { name: "緋紅誓約", palette: "crimson_white" }, contractFlags: {}, floorTrial: {}, version31: "3-1",
+    newYearQuest: { stage: 0, seed: null, card: false, unlocked: false, equipped: false, spots: {}, lastFortuneDate: null, lastFortune: null }, /* 3-5/3-6 */
+    eventNewYear: { hasInvitationCard: false, cardPrice: 2027, currentStage: 0, completedStages: [], stagePositions: {}, outfitUnlocked: false, equippedOutfit: "default", lastFortuneDate: null } /* 3-6 */
   };
 }
 function weaponUpgradeLv() {
@@ -664,11 +667,12 @@ function getComputedStats() {
   crit = Math.min(0.75, crit + (typeof weaponType === "function" ? weaponType().critBonus : 0));
   const slider = parseFloat((document.getElementById("stun") || { value: 0.6 }).value);
   const _bondAll = S.player.leaderId === "PARTNER_03" && bondDone("PARTNER_03") ? 1.05 : 1;
-  const _all = (S.player.buffAllT > 0 ? 1.15 : 1) * (signatureActive("PARTNER_03") ? 1.15 : 1) * _bondAll;
+  const _ny35 = newYearEquipped35(); /* 3-5 新年套裝：全屬性+3%（_all）、HP淨+5% */
+  const _all = (S.player.buffAllT > 0 ? 1.15 : 1) * (signatureActive("PARTNER_03") ? 1.15 : 1) * _bondAll * (_ny35 ? 1.03 : 1);
   return {
     atk: Math.round(atk * _all),
     def: Math.round(((a ? a.def || 0 : 0) + _exDef + st.vit + Math.max(0, ld.baseSvda.vit - 10) + (S.player.leaderId === "PARTNER_SMITH" ? 4 : S.player.leaderId === "PARTNER_MERCHANT_AXE" ? 7 : 0)) * _all * (signatureActive("PARTNER_SMITH") ? 1.2 : 1)) + (S.player.leaderId === "PARTNER_GUIDE" && bondDone("PARTNER_GUIDE") ? 25 : 0),
-    maxHp: Math.round((ld.baseHp + (S.player.permHp || 0) + (S.player.level - 1) * 20 + (ld.growthPerLv.vit - 2) * (S.player.level - 1) * 6 + (a ? a.hpBonus || 0 : 0) + _exHp + st.vit * 20 + (S.player.leaderId === "PARTNER_MERCHANT_AXE" && bondDone("PARTNER_MERCHANT_AXE") ? 150 : 0)) * _all),
+    maxHp: Math.round((ld.baseHp + (S.player.permHp || 0) + (S.player.level - 1) * 20 + (ld.growthPerLv.vit - 2) * (S.player.level - 1) * 6 + (a ? a.hpBonus || 0 : 0) + _exHp + st.vit * 20 + (S.player.leaderId === "PARTNER_MERCHANT_AXE" && bondDone("PARTNER_MERCHANT_AXE") ? 150 : 0)) * _all * (_ny35 ? 1.05 / 1.03 : 1)),
     crit: Math.min(0.85, crit * _all),
     moveSpeed: Math.min(MAX_MOVE_SPEED, ld.moveSpeed * SPEED_MULT * _all * (S.player.slowT > 0 && !S.godMode ? 0.55 : 1) * (S.player.buffCritT > 0 ? 1.15 : 1) * (S.player.equip.ACCESSORY === "ACC_WIND_BOOTS" ? 1.1 : 1) * (1 + st.agi * 0.01)),
     recovery: Math.max(MIN_RECOVERY_TIME, (slider - st.dex * 0.02 - (ld.baseSvda.dex - 8) * 0.005 - (ld.growthPerLv.dex - 2) * (S.player.level - 1) * 0.004) * (S.player.leaderId === "PARTNER_BLACK_BLADE" ? 0.85 : 1))
@@ -1293,6 +1297,7 @@ function enterScene(scene, floor, opts) {
     S.player.hasSeenFieldGuide = true;
   }
   S.player.scene = scene;
+  S._sceneLockUntil34 = Date.now() + 900; /* 3-4 場景切換鎖：防出城後E連觸回城抖動 */
   if (floor)
     S.player.floor = floor;
   achEvent("scene", { scene: scene, floor: S.player.floor });
@@ -1358,6 +1363,22 @@ function enterScene(scene, floor, opts) {
         }
       }
     }
+    if (S.player.floor === 1) { /* 3-5 主城可見性：F1 地圖x2後 squad/gate 原座標在手機等角視野外（出生28,44起算螢幕偏移>500px），
+       移至出生點/中央水池南側廣場；小緋商人駐中央水池（噴泉）西南旁，三者進城即在視野內 */
+      for (const [_kind35, _x35, _y35] of [["squad", 24.8, 40.8], ["gate", 30.6, 42.2]]) {
+        const _p35 = S.map.props.find((p) => p.kind === _kind35);
+        if (_p35) { const _c35 = _placeClear35(_x35, _y35); _p35.x = _c35.x; _p35.y = _c35.y; }
+      }
+      /* 3-6-1 熱修：3-6 駐點(29.0,41.8)正落在柱廊柱(29.24,41.66)碰撞圈(r0.51)內，被 _placeClear35 推到(29.4,42.49)貼柱，
+         手機真機只露右緣一角且被柱遮。新駐點(27.7,42.5)：出生(28,44)正前方開闊處 sx=+38px、sy=-29px（螢幕x≈233/390），
+         離柱1.75/長椅1.14/gate NPC 2.87，_placeClear35 不再推位；徘徊半徑0.3（見 updateNpcWander31）不逛出初始視野、不被柱擋。 */
+      const _mc35 = _placeClear35(27.7, 42.5);
+      S.map.props.push({ x: _mc35.x, y: _mc35.y, label: "神祕商人・小緋（E）", kind: "xiaofeiMerchant", color: "#ff5c7a", resident: true });
+      /* 3-6-1 祈願少女：F1 無鳥居，駐中央廣場東側參道旁開闊處(38.6,39.8)小範圍巡邏（半徑0.75），
+         不擋傳送門(32,35)/南大道主通道，與小緋(27.7,42.5)東西錯開。 */
+      const _pr361 = _placeClear35(38.6, 39.8);
+      S.map.props.push({ x: _pr361.x, y: _pr361.y, label: "祈願少女（E）", kind: "nyPray361", color: "#ffb8d8", resident: true });
+    }
     if (opts && opts.spawn === "plaza") {
       S.player.x = T.portal.x;
       S.player.y = T.portal.y + 3.5 * townScale1066(S.player.floor); /* 10-6-6 廣場落點 x2 */
@@ -1365,6 +1386,7 @@ function enterScene(scene, floor, opts) {
       S.player.x = T.spawn.x;
       S.player.y = T.spawn.y;
     }
+    resetDuduHome35(); /* 3-5 進主城嘟嘟回出生/傳送門間空曠家點，進城即可見 */
   } else if (scene === "FIELD") {
     const _lm = landmarkForFloor(S.player.floor, "FIELD");
     const _layout104 = genFieldLayout104(S.player.floor); /* 10-4：隨機迷宮入口＋不可穿越物件＋據點群聚（每次生成重擲） */
@@ -1617,6 +1639,7 @@ function enterScene(scene, floor, opts) {
     syncBbhMenuLocks();
   if (!S.onboardingActive)
     showLocationWatermark(scene, S.player.floor);
+  placeXiaofeiQuest35(); /* 3-5 當前階段小緋落點（未買卡/未到階段不出現） */
   save(true);
   if (scene === "TOWN" && S.player.floor === 1 && !S.onboardingActive && !S.player.hasSeenIntro && typeof start黑咲玲奈Guide === "function")
     start黑咲玲奈Guide();
@@ -1885,7 +1908,7 @@ function openFunctionalNpc(p) {
   });
 }
 function openBlackSwordsman(p) {
-  const chat = () => openStoryModal("波琳", "波琳：「跟緊我的劍。活下來，我們再談以後的事。」<br>隊長：「紫羅蘭必須團結——我不會讓任何人白白送死。」<br>波琳：「情報我會分享，練功點也一樣。準備好就接下任務吧。」", [{ label: "✨ 接取任務", fn: () => {
+  const chat = () => openStoryModal("波琳", "波琳：「跟緊我的劍。活下來，我們再談以後的事。」<br>隊長：「緋紅誓約必須團結——我不會讓任何人白白送死。」<br>波琳：「情報我會分享，練功點也一樣。準備好就接下任務吧。」", [{ label: "✨ 接取任務", fn: () => {
     if (!questInteract(p))
       openBlackSwordsman(p);
   } }], "PARTNER_BLACK_BLADE", { commission: { name: "波琳的委託", objective: "與波琳確認當前主線任務（無相關任務時返回選單）", reward: "主線劇情推進／夥伴情報" } });
@@ -1974,31 +1997,88 @@ function checkChestRoom220() {
   logMsg("system", "寶箱房刺客全滅，出口出現");
   return true;
 }
-function ensureDudu220() {
-  if (!S.dudu220) {
-    const T = townConfig1066(S.player.floor);
-    S.dudu220 = { x: T.portal.x + 2.5, y: T.portal.y + 2, tx: null, ty: null, wait: 1, face: 0, moving: false };
+
+/* ===== 3-1 NPC小範圍走動（主城） ===== */
+var NPC_WANDER31 = ["shopItem","shopEquip","forge","squad","gate","npc_info","xiaofeiMerchant","xiaofeiQuest","xiaofeiTeaser36","nyPray361", /* 3-6-1 祈願少女參道巡邏 */ /* 3-5/3-6 小緋錨點小範圍徘徊、靠近停下 */"sideHerbalist","sideCaravan","sideDetective","sideSnowHerbalist","sideFisher10","sideFisher","sideRabbitFest","sideBento","sideRemnant","sideLiberation"];
+function npcWanderKind32(kind) { /* 3-2 走動擴及女主/劇情/羈絆 NPC */ return !!kind && (NPC_WANDER31.includes(kind) || /^(quest|story|bond_)/.test(kind)); }
+function updateNpcWander31(dt) {
+  if (!S.player || S.player.scene !== "TOWN" || S.paused || !S.map || !S.map.props) return;
+  for (const p of S.map.props) {
+    if (!npcWanderKind32(p.kind)) continue;
+    if (!p._w31) p._w31 = { hx:p.x, hy:p.y, tx:null, ty:null, wait:Math.random()*3, moving:false, faceX:1 };
+    const w=p._w31;
+    if (dist(S.player,p)<1.15) { w.moving=false; continue; } /* 3-2 靠近停下距離縮小，只貼近才停 */
+    if (w.wait>0) { w.wait-=dt; w.moving=false; continue; }
+    if (w.tx==null) {
+      for (let k=0;k<16;k++) {
+        const _wr36 = p.kind === "xiaofeiMerchant" ? 0.3 : (p.kind === "xiaofeiQuest" || p.kind === "xiaofeiTeaser36") ? 0.55 : p.kind === "nyPray361" ? 0.75 : 1.3; /* 3-6-1 商人小緋徘徊0.3不逛出出生視野/不貼柱；祈願少女巡邏0.75 */
+        const nx=w.hx+(Math.random()*2-1)*_wr36, ny=w.hy+(Math.random()*2-1)*_wr36;
+        if (walkable(nx,ny)) { w.tx=nx; w.ty=ny; break; }
+      }
+      if (w.tx==null) { w.wait=2; continue; }
+    }
+    const dx=w.tx-p.x, dy=w.ty-p.y, dd=Math.hypot(dx,dy);
+    if (dd<0.08) { w.tx=null; w.ty=null; w.wait=0.8+Math.random()*2; w.moving=false; continue; } /* 3-2 等待縮短，走動更可見 */
+    const sp=0.55*dt, nx=p.x+dx/dd*Math.min(sp,dd), ny=p.y+dy/dd*Math.min(sp,dd);
+    if (walkable(nx,ny)) { p.x=nx; p.y=ny; w.moving=true; if (Math.abs(dx)>0.01) w.faceX=dx; }
+    else { w.tx=null; w.ty=null; w.wait=1; w.moving=false; }
   }
+}
+
+function _duduClear32(x, y) { /* 3-2 嘟嘟避開建築/柱群遮擋區：可走且離實體 > 半徑+1.2 */
+  if (!walkable(x, y)) return false;
+  for (const p of (S.map && S.map.townSolids1041) || []) if (Math.hypot(x-p.x, y-p.y) < (p.r||0.7)+1.2) return false;
+  return true;
+}
+function _duduHome35() { /* 3-5 家點：出生點與傳送門之間空曠處，進城（出生/廣場落點）手機視野內可見 */
+  const T = townConfig1066(S.player.floor), k = townScale1066(S.player.floor);
+  const hx = T.spawn.x + (k === 2 ? -1.2 : 0.5), hy = (T.portal.y + T.spawn.y) / 2 + (k === 2 ? 2.3 : 0);
+  if (S.map && S.map.props) { const c = _placeClear35(hx, hy, 0.9); return { x: c.x, y: c.y }; }
+  return { x: hx, y: hy };
+}
+function resetDuduHome35() {
+  if (!S.player || S.player.scene !== "TOWN") return;
+  const h = _duduHome35();
+  S.dudu220 = { x: h.x, y: h.y, tx: null, ty: null, wait: 0.6, face: 0, moving: false, hx35: h.x, hy35: h.y };
+}
+function ensureDudu220() {
+  if (!S.dudu220) resetDuduHome35();
   return S.dudu220;
 }
 function updateDudu220(dt) {
   if (!S.player || S.player.scene !== "TOWN" || S.paused) return;
-  const d = ensureDudu220();
+  let d = ensureDudu220();
+  if (S.map && (d.x < 1 || d.y < 1 || d.x > S.map.w-1 || d.y > S.map.h-1 || !walkable(d.x, d.y))) { S.dudu220 = null; d = ensureDudu220(); } /* DV1：跨樓層出界/卡實體自動重生 */
+  /* 3-1 到主角旁邊開始滾 */
+  d.rolling31 = dist(S.player, d) < 1.9;
+  if (d.rolling31) { d.moving = false; d.tx = null; d.ty = null; return; }
   if (d.wait > 0) { d.wait -= dt; d.moving = false; return; }
   if (d.tx == null) {
-    for (let k = 0; k < 24; k++) {
-      const nx = clamp(d.x + (Math.random() * 2 - 1) * 7, 1.5, S.map.w - 1.5);
-      const ny = clamp(d.y + (Math.random() * 2 - 1) * 7, 1.5, S.map.h - 1.5);
-      if (walkable(nx, ny)) { d.tx = nx; d.ty = ny; break; }
+    const _home35 = { x: d.hx35 != null ? d.hx35 : d.x, y: d.hy35 != null ? d.hy35 : d.y };
+    const _rad35 = S.player.floor === 1 ? 3.4 : 2.6; /* 3-5 家點周邊徘徊，不再逛到視野外 */
+    for (let k = 0; k < 48; k++) {
+      const nx = clamp(_home35.x + (Math.random() * 2 - 1) * _rad35, 1.5, S.map.w - 1.5);
+      const ny = clamp(_home35.y + (Math.random() * 2 - 1) * _rad35, 1.5, S.map.h - 1.5);
+      if (_duduClear32(nx, ny)) { d.tx = nx; d.ty = ny; break; } /* 3-2 目標避開遮擋區 */
     }
     if (d.tx == null) { d.wait = 1.5; return; }
+    d._age32 = 0; d._best32 = Math.hypot(d.tx-d.x, d.ty-d.y); d._stall32 = 0;
   }
+  d._age32 = (d._age32 || 0) + dt; /* DV1：目標年齡+無進展偵測，環渠/河道邊緣不永久卡死 */
+  { const _dd32 = Math.hypot(d.tx-d.x, d.ty-d.y);
+    if (_dd32 < (d._best32 ?? 1e9) - 0.05) { d._best32 = _dd32; d._stall32 = 0; } else d._stall32 = (d._stall32 || 0) + dt;
+    if (d._age32 > 14 || d._stall32 > 4) { d.tx = null; d.ty = null; d.wait = 0.5; d.moving = false; return; } }
   const dx = d.tx - d.x, dy = d.ty - d.y, dd = Math.hypot(dx, dy);
   if (dd < 0.15) { d.tx = null; d.ty = null; d.wait = 1 + Math.random() * 3.5; d.moving = false; return; }
   const sp = 1.35 * dt;
   const nx = d.x + dx / dd * Math.min(sp, dd), ny = d.y + dy / dd * Math.min(sp, dd);
   if (walkable(nx, ny)) { d.x = nx; d.y = ny; d.face = Math.atan2(dy, dx); d.moving = true; }
-  else { d.tx = null; d.ty = null; d.wait = 0.8; d.moving = false; }
+  else { /* 3-2 避障滑動：試垂直方向繞柱，不直接卡住取消 */
+    const px = -dy/dd*Math.min(sp,dd), py = dx/dd*Math.min(sp,dd);
+    if (walkable(d.x+px, d.y+py)) { d.x += px; d.y += py; d.moving = true; }
+    else if (walkable(d.x-px, d.y-py)) { d.x -= px; d.y -= py; d.moving = true; }
+    else { d.tx = null; d.ty = null; d.wait = 0.8; d.moving = false; }
+  }
 }
 function meow220() {
   try {
@@ -2049,6 +2129,264 @@ function clickDudu220() {
   return true;
 }
 
+/* ===== 3-5 神祕商人小緋＋新年邀請卡任務＋新年套裝 =====
+   定價 2027 Col：2027 新年年份梗；約等於 F1~F2 數場討伐/主線獎勵量級，
+   新手需稍作累積、中後期玩家無負擔，節日活動不設高門檻。
+   套裝加成：全屬性（攻/防/暴擊/移速）+3%、HP 上限 +5%（隊長與搭檔），
+   僅在計算層套用，不改基礎數值表/冷卻。 */
+var NEWYEAR_CARD_PRICE35 = 2027;
+var NEWYEAR_STAGE_GIFT35 = 202; /* 每階段小緋贈禮 Col，五階段共 1010，約回收半張卡價 */
+var NY_FORTUNES36 = [
+  { name: "大吉", line: "塔羅牌閃閃發亮——今天做什麼都會順順利利，記得把好運分給身邊的人喔。" },
+  { name: "中吉", line: "穩穩的好運氣。一步一步來，驚喜會在轉角等你。" },
+  { name: "星運", line: "星星為你留了一道光。今晚抬頭看看，答案就在星空裡。" }
+];
+function _nyDateOk36(v) { return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null; }
+function _nyToday36() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function ensureNewYear35() {
+  if (!S.player) return { stage: 0, seed: null, card: false, unlocked: false, equipped: false, spots: {}, lastFortuneDate: null, lastFortune: null };
+  let q = S.player.newYearQuest;
+  if (!q || typeof q !== "object" || Array.isArray(q))
+    q = S.player.newYearQuest = { stage: 0, seed: null, card: false, unlocked: false, equipped: false, spots: {}, lastFortuneDate: null, lastFortune: null };
+  /* 3-6 eventNewYear 同步：event 側僅拉回較高「進度」（stage/card/unlocked/spots/占卜日，3-5 進度保留、亂值淨化）；
+     穿戴狀態以 newYearQuest.equipped 為唯一權威，event.equippedOutfit 只是下方寫回的鏡像——
+     絕不由舊 event 回拉 equipped，否則切回原套裝（equipped=false）會被舊值 new_year 拉回 true（DV7 FAIL 修復） */
+  const ev0 = S.player.eventNewYear;
+  if (ev0 && typeof ev0 === "object" && !Array.isArray(ev0)) {
+    const evStage = clamp(Math.floor(+ev0.currentStage) || 0, 0, 6);
+    if (evStage > (Math.floor(+q.stage) || 0)) q.stage = evStage;
+    if (ev0.hasInvitationCard) q.card = true;
+    if (ev0.outfitUnlocked) q.unlocked = true;
+    if ((!q.spots || !Object.keys(q.spots).length) && ev0.stagePositions && typeof ev0.stagePositions === "object" && !Array.isArray(ev0.stagePositions)) q.spots = ev0.stagePositions;
+    if (!q.lastFortuneDate) q.lastFortuneDate = _nyDateOk36(ev0.lastFortuneDate);
+  }
+  q.stage = clamp(Math.floor(+q.stage) || 0, 0, 6);
+  q.seed = q.seed != null && Number.isFinite(+q.seed) ? Math.floor(+q.seed) : null;
+  q.card = !!q.card || q.stage > 0;
+  q.unlocked = !!q.unlocked || q.stage >= 6;
+  if (q.unlocked) q.stage = 6;
+  q.equipped = !!q.equipped && q.unlocked;
+  if (!q.spots || typeof q.spots !== "object" || Array.isArray(q.spots)) q.spots = {};
+  q.lastFortuneDate = _nyDateOk36(q.lastFortuneDate);
+  q.lastFortune = NY_FORTUNES36.some((f) => f.name === q.lastFortune) ? q.lastFortune : null;
+  /* 同步寫回 eventNewYear（規格欄位） */
+  const done36 = q.unlocked ? [1, 2, 3, 4, 5] : Array.from({ length: Math.max(0, Math.min(5, q.stage - 1)) }, (_, i) => i + 1);
+  S.player.eventNewYear = { hasInvitationCard: q.card, cardPrice: NEWYEAR_CARD_PRICE35, currentStage: q.stage, completedStages: done36, stagePositions: q.spots, outfitUnlocked: q.unlocked, equippedOutfit: q.equipped ? "new_year" : "default", lastFortuneDate: q.lastFortuneDate };
+  return q;
+}
+function newYearEquipped35() { return !!(S.player && ensureNewYear35().equipped); }
+function newYearHint35() {
+  const q = ensureNewYear35();
+  if (q.stage >= 1 && q.stage <= 5)
+    return "🎍【新年任務】小緋在第 " + q.stage + " 層某處等你（城鎮／野外／迷宮隨機，確切位置保密）・進度 " + (q.stage - 1) + "/5";
+  if (q.unlocked)
+    return "🎍【新年套裝】已解鎖" + (q.equipped ? "・穿戴中（全屬性+3%／HP+5%）" : "・至雙人裝備（G）切換穿戴");
+  if (!q.card && S.player.floor <= 5)
+    return "🎍【新年活動】到第 1 層主城中央水池找神祕商人小緋，購買新年邀請卡（2027 Col）"; /* 3-6 未買卡引導 */
+  return "";
+}
+function _genNewYearSpots35(seed) {
+  const rnd = mulberry(seed >>> 0);
+  const scenes = ["TOWN", "FIELD", "LABYRINTH"];
+  for (let i = scenes.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [scenes[i], scenes[j]] = [scenes[j], scenes[i]]; }
+  const spots = {};
+  for (let f = 1; f <= 5; f++)
+    spots[f] = { scene: scenes[(f - 1) % 3], u: 0.12 + rnd() * 0.76, v: 0.12 + rnd() * 0.76 };
+  return spots; /* 種子決定場景輪替順序＋歸一化座標，存檔固定；落點進場時解析最近可走點 */
+}
+function _placeClear35(x, y, minPropDist) {
+  const ok = (nx, ny) => walkable(nx, ny) && (S.map.props || []).every((p) => Math.hypot(p.x - nx, p.y - ny) >= (minPropDist || 1.15));
+  if (ok(x, y)) return { x, y };
+  for (const r of [0.8, 1.4, 2, 2.8, 3.6])
+    for (let a = 0; a < 12; a++) {
+      const nx = clamp(x + Math.cos(a / 12 * Math.PI * 2) * r, 1, S.map.w - 1);
+      const ny = clamp(y + Math.sin(a / 12 * Math.PI * 2) * r, 1, S.map.h - 1);
+      if (ok(nx, ny)) return { x: nx, y: ny };
+    }
+  return { x, y };
+}
+function placeXiaofeiQuest35() {
+  if (!S.player || !S.map || !S.map.props) return false;
+  S.map.props = S.map.props.filter((p) => p.kind !== "xiaofeiQuest" && p.kind !== "xiaofeiTeaser36" && p.kind !== "nyMemorial36");
+  const q = ensureNewYear35();
+  /* 3-6 紀念互動點：穿新年套裝時 F1 主城水池旁出現初詣紀念牌 */
+  if (q.equipped && S.player.floor === 1 && S.player.scene === "TOWN") {
+    const _mp36 = _placeClear35(30.6, 40.8, 1.2); /* 3-6 水池南側、手機視野內（出生 sx≈+186/廣場 sx≈-6） */
+    S.map.props.push({ x: _mp36.x, y: _mp36.y, label: "初詣紀念（E）", kind: "nyMemorial36", color: "#ffd76a", resident: true });
+  }
+  /* 3-6 未買卡提示身影：F1~F5 任一場景隨機點出現小緋身影（僅引導購卡、不推進任務）。
+     效能：進場時最多 40 次隨機取樣＋粗掃保底各一次，不逐幀運算；避玩家出生點與既有 NPC/prop。 */
+  if (!q.card && S.player.floor >= 1 && S.player.floor <= 5) {
+    let _tp36 = null;
+    for (let _i36 = 0; _i36 < 40 && !_tp36; _i36++) {
+      const _x36 = 1.5 + Math.random() * (S.map.w - 3), _y36 = 1.5 + Math.random() * (S.map.h - 3);
+      if (!walkable(_x36, _y36) || dist(S.player, { x: _x36, y: _y36 }) < 5) continue;
+      if ((S.map.props || []).some((p) => Math.hypot(p.x - _x36, p.y - _y36) < 1.8)) continue;
+      _tp36 = { x: _x36, y: _y36 };
+    }
+    if (!_tp36)
+      for (let _gy36 = 1.5; _gy36 < S.map.h - 1 && !_tp36; _gy36 += 1)
+        for (let _gx36 = 1.5; _gx36 < S.map.w - 1; _gx36 += 1)
+          if (walkable(_gx36, _gy36) && dist(S.player, { x: _gx36, y: _gy36 }) >= 4 && !(S.map.props || []).some((p) => Math.hypot(p.x - _gx36, p.y - _gy36) < 1.5)) { _tp36 = { x: _gx36, y: _gy36 }; break; }
+    if (_tp36) S.map.props.push({ x: _tp36.x, y: _tp36.y, label: "小緋的身影（E）", kind: "xiaofeiTeaser36", color: "#ff9db4", resident: true });
+    return !!_tp36;
+  }
+  /* 未到該階段／已完成：正式尋訪小緋不出現（買卡後改為正式盲找） */
+  if (q.stage < 1 || q.stage > 5 || S.player.floor !== q.stage) return false;
+  const spot = q.spots[q.stage];
+  if (!spot || spot.scene !== S.player.scene) return false;
+  const tx = spot.u * S.map.w, ty = spot.v * S.map.h;
+  let best = null, bestScore = 1e18;
+  for (let r = 0; r <= 14 && !best; r += 0.7) {
+    const n = r === 0 ? 1 : 16;
+    for (let a = 0; a < n; a++) {
+      const nx = clamp(tx + Math.cos(a / n * Math.PI * 2) * r, 1, S.map.w - 1);
+      const ny = clamp(ty + Math.sin(a / n * Math.PI * 2) * r, 1, S.map.h - 1);
+      if (!walkable(nx, ny)) continue;
+      if (dist(S.player, { x: nx, y: ny }) < 4) continue; /* 不貼出生點，需實際尋找 */
+      if ((S.map.props || []).some((p) => Math.hypot(p.x - nx, p.y - ny) < 1.3)) continue;
+      const score = Math.hypot(nx - tx, ny - ty);
+      if (score < bestScore) { bestScore = score; best = { x: nx, y: ny }; }
+    }
+  }
+  if (!best) { /* 保底：全圖掃描最近可走點，保證任務可完成 */
+    for (let gy = 1; gy < S.map.h - 1; gy += 0.5)
+      for (let gx = 1; gx < S.map.w - 1; gx += 0.5) {
+        if (!walkable(gx, gy) || dist(S.player, { x: gx, y: gy }) < 3) continue;
+        const score = Math.hypot(gx - tx, gy - ty);
+        if (score < bestScore) { bestScore = score; best = { x: gx, y: gy }; }
+      }
+  }
+  if (!best) return false;
+  S.map.props.push({ x: best.x, y: best.y, label: "小緋（E）", kind: "xiaofeiQuest", color: "#ff5c7a", resident: true });
+  return true;
+}
+function _xiaofeiDlg35(title, bodyHtml, buttonsHtml) {
+  showPanel("<h2>" + title + '</h2><div class="yuiDlg35"><img src="./assets/events/new_year_3_6/ny_half_lg_xiaofei.png" alt="小緋" onerror="this.onerror=null;this.src=\'./assets/npcs/npc_yui_merchant_bust.png\'"><div class="yuiTxt35">' + bodyHtml + "</div></div>" + buttonsHtml);
+}
+function openXiaofeiMerchant35() {
+  const q = ensureNewYear35();
+  let body = "<p>小緋：「新年快樂呀，轉生者。我是小緋，紅白小精靈神祕商人——塔羅牌說，你今年會走遍前五層喔。」</p>";
+  /* 3-6 每日占卜：買卡後每日首次與小緋商人對話免費抽運勢，同日不重抽，不影響購卡 */
+  if (q.card) {
+    const _today36 = _nyToday36();
+    if (q.lastFortuneDate !== _today36) {
+      const _f36 = NY_FORTUNES36[Math.floor(Math.random() * NY_FORTUNES36.length)];
+      q.lastFortuneDate = _today36; q.lastFortune = _f36.name;
+      ensureNewYear35(); save(true);
+      body += '<p class="nyFortune36"><img src="./assets/events/new_year_3_6/ny_avatar_xiaofei.png" alt="" class="nyIcon36">🔮 <b>今日占卜【' + _f36.name + "】</b><br>小緋：「" + _f36.line + "」</p>";
+      logMsg("npc", "小緋每日占卜：" + _f36.name);
+    } else if (q.lastFortune) {
+      const _f36 = NY_FORTUNES36.find((f) => f.name === q.lastFortune);
+      body += '<p class="nyFortune36">🔮 今日占卜【' + q.lastFortune + "】" + (_f36 ? "・小緋：「" + _f36.line + "」（明天再來抽新的喔）" : "") + "</p>";
+    }
+  }
+  let btns = "";
+  if (!q.card) {
+    body += '<p><img src="./assets/events/new_year_3_6/ny_icon_invitation.png" alt="" class="nyIcon36">🎍 <b>新年邀請卡</b>：' + NEWYEAR_CARD_PRICE35 + " Col（持有 " + S.player.col + " Col）<br>持卡後，我會在第 1~5 層各留下一道身影；逐層找到我，就能解鎖<b>新年套裝</b>（全屬性+3%／HP+5%）。提示只會告訴你哪一層，位置要自己找喔。買卡後每天來找我，還能免費占卜一次。</p>";
+    btns += '<button id="nyBuy35">購買新年邀請卡（' + NEWYEAR_CARD_PRICE35 + " Col）</button>";
+  } else if (q.stage >= 1 && q.stage <= 5) {
+    body += "<p>🎍 新年任務進行中（" + (q.stage - 1) + "/5）：我的身影正在<b>第 " + q.stage + " 層</b>某處等你。城鎮、野外、迷宮都有可能——塔羅牌只說到這裡。</p>";
+  } else if (q.unlocked) {
+    body += '<p><img src="./assets/events/new_year_3_6/ny_icon_outfit.png" alt="" class="nyIcon36">🎍 五層都找到我啦，新年套裝已經是你的了。到雙人裝備（G）就能切換原套裝／新年套裝，和服很適合大家喔。穿上套裝後，記得去水池旁看初詣紀念大圖。</p>';
+  }
+  btns += '<button data-close="1">離開</button>';
+  _xiaofeiDlg35("神祕商人・小緋", body, btns);
+  const buy = document.getElementById("nyBuy35");
+  if (buy) buy.onclick = () => {
+    if (S.player.col < NEWYEAR_CARD_PRICE35) {
+      S.bannerColor = "#ff5c5c";
+      S.banner = "小緋：「金幣還差一點喔，需要 " + NEWYEAR_CARD_PRICE35 + " Col。」（持有 " + S.player.col + "）";
+      S.bannerT = 3;
+      logMsg("npc", "小緋：新年邀請卡需要 " + NEWYEAR_CARD_PRICE35 + " Col，金幣不足");
+      return;
+    }
+    S.player.col -= NEWYEAR_CARD_PRICE35;
+    q.card = true; q.stage = 1;
+    q.seed = (Date.now() % 2147483647) ^ Math.floor(Math.random() * 1e9);
+    q.spots = _genNewYearSpots35(q.seed);
+    ensureNewYear35(); /* 3-6 同步 eventNewYear */
+    placeXiaofeiQuest35();
+    S.bannerColor = null;
+    S.banner = "🎍 獲得新年邀請卡！小緋的身影在第 1 層某處等你（進度 0/5）";
+    S.bannerT = 4;
+    logMsg("system", "購買新年邀請卡 -" + NEWYEAR_CARD_PRICE35 + " Col，新年任務開始：第 1 層尋找小緋");
+    save(true);
+    openXiaofeiMerchant35();
+  };
+  { const dc = document.querySelector("[data-close]"); if (dc) dc.onclick = closePanel; }
+  return true;
+}
+function openXiaofeiQuest35() {
+  const q = ensureNewYear35();
+  if (q.stage < 1 || q.stage > 5 || S.player.floor !== q.stage) return false;
+  const lines = [
+    "小緋：「找到我啦！第 1 層的新年祝福送給你——下一道身影在第 2 層喔。」",
+    "小緋：「第 2 層也找到了，塔羅牌說你運勢正旺。下一站，第 3 層。」",
+    "小緋：「過半啦！第 3 層的祝福收好——第 4 層見。」",
+    "小緋：「只差最後一層了。第 5 層，我會穿著最漂亮的紅白裝等你。」",
+    "小緋：「五層全制霸！新年套裝正式解鎖——到雙人裝備（G）換上和服吧，新年快樂！」"
+  ];
+  _xiaofeiDlg35("小緋・新年任務（" + q.stage + "/5）",
+    "<p>" + lines[q.stage - 1] + "</p><p>🎁 小緋的贈禮：" + NEWYEAR_STAGE_GIFT35 + " Col</p>",
+    '<button id="nyClaim35">領取新年祝福</button><button data-close="1">先等等</button>');
+  const claim = document.getElementById("nyClaim35");
+  if (claim) claim.onclick = () => {
+    S.player.col += NEWYEAR_STAGE_GIFT35;
+    const doneStage = q.stage;
+    q.stage++;
+    if (q.stage > 5) { q.stage = 6; q.unlocked = true; }
+    ensureNewYear35(); /* 3-6 同步 eventNewYear */
+    placeXiaofeiQuest35();
+    S.bannerColor = null;
+    S.banner = q.unlocked
+      ? "🎍 新年任務完成！解鎖【新年套裝】（雙人裝備 G 切換，全屬性+3%／HP+5%）"
+      : "🎍 第 " + doneStage + " 層祝福領取（+" + NEWYEAR_STAGE_GIFT35 + " Col）・下一道身影在第 " + q.stage + " 層（進度 " + doneStage + "/5）";
+    S.bannerT = 4.5;
+    logMsg("system", S.banner);
+    save(true);
+    closePanel();
+  };
+  { const dc = document.querySelector("[data-close]"); if (dc) dc.onclick = closePanel; }
+  return true;
+}
+
+function openXiaofeiTeaser36() { /* 3-6 未買卡身影：只引導回 F1 水池購卡，不推進任務 */
+  const q = ensureNewYear35();
+  if (q.card) { placeXiaofeiQuest35(); return false; }
+  _xiaofeiDlg35("小緋的身影",
+    "<p>小緋：「哎呀，被你發現啦——不過這只是我的身影喔。想參加新年活動的話，到<b>第 1 層主城中央水池</b>找我本人，購買<b>新年邀請卡</b>（" + NEWYEAR_CARD_PRICE35 + " Col）吧。」</p><p>🎍 持卡後，我會在第 1~5 層各留下一道身影，逐層找到我就能解鎖新年套裝；買卡後每天還能免費占卜一次。</p>",
+    '<button data-close="1">知道了</button>');
+  { const dc = document.querySelector("[data-close]"); if (dc) dc.onclick = closePanel; }
+  return true;
+}
+function openNyMemorial36() { /* 3-6 初詣七人紀念大圖全螢幕（可關閉、無 blur） */
+  const q = ensureNewYear35();
+  if (!q.equipped) return false;
+  let ov = document.getElementById("nyMemorial36");
+  if (ov) ov.remove();
+  ov = document.createElement("div");
+  ov.id = "nyMemorial36";
+  ov.innerHTML = '<img src="./assets/events/new_year_3_6/ny_banner_main.webp" alt="初詣七人紀念大圖"><button id="nyMemorialClose36" type="button">關閉 ✕</button>';
+  document.body.appendChild(ov);
+  const close36 = () => { ov.remove(); document.removeEventListener("keydown", onKey36); };
+  const onKey36 = (e) => { if (e.key === "Escape") close36(); };
+  document.addEventListener("keydown", onKey36);
+  ov.addEventListener("click", (e) => { if (e.target === ov || e.target.id === "nyMemorialClose36") close36(); });
+  return true;
+}
+
+function openNyPray361() { /* 3-6-1 祈願少女對話：大半身圖＋新年祝福；穿新年套裝追加專屬稱讚隱藏台詞 */
+  const q = ensureNewYear35();
+  let body = "<p>祈願少女：「新年快樂。初詣的鐘聲響過之後，我在參道邊為大家祈願平安——願你今年的每一次出發，都能平安歸來。」</p>"
+    + "<p>⛩️ 她輕輕搖了搖手中的破魔矢與繪馬：「心願不用說出口喔，放在心裡，神明也會聽見的。願你的旅途有光，願你珍惜的人都健康安穩。」</p>";
+  if (q.equipped) /* equippedOutfit=new_year（ensureNewYear35 同步鏡像） */
+    body += '<p class="nyFortune36">✨ 祈願少女眼睛一亮：「哇……這身新年和服好漂亮！紅白配色和參道的燈火好相襯，簡直像從初詣繪卷裡走出來的一樣。今年的你，一定會被好運眷顧的。」</p>';
+  showPanel('<h2>祈願少女</h2><div class="yuiDlg35"><img src="./assets/events/new_year_3_6/ny_pray_half_lg.png" alt="祈願少女"><div class="yuiTxt35">' + body + '</div></div><button data-close="1">收下祝福</button>');
+  { const dc = document.querySelector("[data-close]"); if (dc) dc.onclick = closePanel; }
+  return true;
+}
+
 function interact() {
   if (S.player.dead || S.paused)
     return false;
@@ -2057,9 +2395,19 @@ function interact() {
     /* 10-4-4：迷宮入口(lab)/出口(field)放寬至 2.6 格、360 度觸發且不要求視線
        （門前/門上/門後皆可按 E）；其餘互動維持原範圍與 LOS。 */
     const _gate1044 = p.kind === "lab" || p.kind === "field" || p.kind === "portal"; /* 10-4-6 B2：傳送門光暈邊緣 2.9 格內按 E 只進門 */
-    const _range = p.kind === "portal" ? 2.9 : _gate1044 ? 2.6 : p.kind === "questPartnerTamer" || p.kind === "storyRapier" ? 2.2 : 1.6;
+    const _range = p.kind === "portal" ? 2.9 : _gate1044 ? 2.6 : p.kind === "questPartnerTamer" || p.kind === "storyRapier" ? 2.2 : p.kind === "xiaofeiMerchant" || p.kind === "xiaofeiQuest" || p.kind === "xiaofeiTeaser36" || p.kind === "nyMemorial36" || p.kind === "nyPray361" ? 2.0 : 1.6; /* 3-5/3-6/3-6-1 小緋/紀念點/祈願少女互動距2.0 */
     if (dist(S.player, p) < _range && (_gate1044 || hasLOS(S.player, p))) {
-      if (p.kind === "portal") {
+      if (p.kind === "xiaofeiMerchant") {
+        openXiaofeiMerchant35();
+      } else if (p.kind === "xiaofeiQuest") {
+        openXiaofeiQuest35();
+      } else if (p.kind === "xiaofeiTeaser36") {
+        openXiaofeiTeaser36();
+      } else if (p.kind === "nyMemorial36") {
+        openNyMemorial36();
+      } else if (p.kind === "nyPray361") {
+        openNyPray361();
+      } else if (p.kind === "portal") {
         logMsg("npc", "中央傳送門：選擇要傳送的樓層。");
         openGate();
       } else if (["shop", "shopItem", "shopEquip", "forge", "squad", "gate", "npc_info"].includes(p.kind)) {
@@ -2128,19 +2476,16 @@ function interact() {
         else { S.bannerColor = null; S.banner = "神秘寶箱已開啟過。"; S.bannerT = 1.5; }
       } else if (p.kind === "chestRoomExit220") {
         exitChestRoom220();
-      } else if (p.kind === "exit") {
-        const _now = Date.now();
-        if (S._exitLockUntil && _now < S._exitLockUntil)
+      } else if (p.kind === "exit" || p.kind === "town" || p.kind === "lab" || p.kind === "field") {
+        const _now = Date.now(); /* 3-4 出城/回城/迷宮門統一900ms切換鎖，標籤不抖動、不誤觸FULL HEAL回城 */
+        if ((S._exitLockUntil && _now < S._exitLockUntil) || (S._sceneLockUntil34 && _now < S._sceneLockUntil34))
           return true;
         S._exitLockUntil = _now + 900;
-        requestFloor(S.player.floor);
-      } else if (p.kind === "town")
-        enterScene("TOWN");
-      else if (p.kind === "lab")
-        enterScene("LABYRINTH");
-      else if (p.kind === "field")
-        enterScene("FIELD", null, { spawn: "labEntrance" });
-      else if (p.kind === "quest") {
+        if (p.kind === "exit") requestFloor(S.player.floor);
+        else if (p.kind === "town") enterScene("TOWN");
+        else if (p.kind === "lab") enterScene("LABYRINTH");
+        else enterScene("FIELD", null, { spawn: "labEntrance" });
+      } else if (p.kind === "quest") {
         const bc = S.player.bossCleared || {};
         const tf = Array.from({ length: 20 }, (_, i) => i + 1).find((f) => !bc[f]);
         S.bannerColor = null;
@@ -2919,7 +3264,7 @@ function respawnTown() {
   if (S.player.floor <= 2 && S.player.floorDeaths && S.player.floorDeaths[S.player.floor] >= 2 && !S.player._earlySupportGranted) {
     S.player._earlySupportGranted = true;
     addItem("POTION_HP_SMALL", 5);
-    logMsg("system", "紫羅蘭支援：F1–F2 單人連續倒地，補給初級回復藥水 x5；領主傷害支援持續生效");
+    logMsg("system", "緋紅誓約支援：F1–F2 單人連續倒地，補給初級回復藥水 x5；領主傷害支援持續生效");
   }
   S._deathPanelShown = false;
   if (!S.player.equip.WEAPON)
@@ -3776,7 +4121,7 @@ function gmFullClear() {
     p.bossCleared[f] = true;
   p.cleared = true;
   p.dualBlades = true;
-  p.title = "前線紫羅蘭英雄";
+  p.title = "前線緋紅誓約英雄";
   ensureNpcInfoState();
   for (let f = 1;f <= 20; f++) {
     if (!p.npcInfoUnlockedFloors.includes(f))
@@ -4743,7 +5088,7 @@ function claimQuestReward(q) {
   if (q.rewardFlag === "npcInfoIntel")
     S.player.npcInfoUnlocked = true;
   if (q.rewardFlag === "heroTitle") {
-    S.player.title = "前線紫羅蘭英雄";
+    S.player.title = "前線緋紅誓約英雄";
     S.player.cleared = true;
     S.sakuraRainT = Math.max(S.sakuraRainT, 8);
   }
@@ -5314,4 +5659,4 @@ function forgeUpgradeSlot(who, slot, useProtect, rand) {
   return { ok: true, success, down, protectUsed, lv: getUpgradeLv(who, slot, id), max, itemId: id, slot, who, matId: tier.reqMat, matCount: tier.matCount, colCost: tier.colCost };
 }
 
-export { assassinCount220, assassinCfg220, spawnAssassins220, enterChestRoom220, exitChestRoom220, checkChestRoom220, ensureDudu220, updateDudu220, meow220, clickDudu220, vfxForSkill, spawnSkillVfx, weaponGlowColor, weaponMaxUpgradeLv, updateVfx, weaponType, leader, equipOfChar, signatureActive, activeSignatures, skillDamageMult, equipPower, isUpgradeEquip, itemDesc, healFullParty, bossReqLevel, partnerMaxHp, ensureTeamState, TEAM_LOCK_TEXT, unlockChar, syncPartner, ensureCharStates, syncCharState, _preferredWeaponId, trySwap, tryUlt, partnerPathStep, updatePartner, partnerInTelegraph, damagePartner, newPlayer, weaponUpgradeLv, getComputedStats, maxHp, playerAtk, critRate, playerDef, addItem, gainExp, FLOATER_1043, floaterKind1043, floaterEvict1043, floater, outFloater1043, hurtFloater1043, healFloater1043, makeMonster, genMaze, bfsReachable, mazeConnected, FIELD_OBSTACLE_104, _fieldReserved104, _fieldWater104, _sampleFieldPoint104, _fieldLayoutConnected104, genFieldLayout104, spawnFieldMonsters, revealFog, townDecor, fieldDecor, dungeonDecor, dungeonTraps, hitDummy, dummiesInArc, updateTraps, landmarkForFloor, enterScene, maybeSpawnLost, buyItem, sellItem, alchemy, salvageEquip, tryUpgrade, usePowerPotion, useAntidote, npcHasQuest, openFunctionalNpc, openBlackSwordsman, interact, pickupNearestDrop, ensureBondState, bondDone, openBondStory, sideQuestAvailable, ensureStoryLineState, storyLineAvailable, storyLineLockReason, openStoryLine, ensureMedalState, medalStatus, medalOnEliteKill, exchangeMedal, ensureSideState, openSideQuest, ensureNpcInfoState, npcInfoStages, npcInfoUnlocked, bossDropText, npcInfoStageProgress, npcInfoAcceptQuest, _npcInfoUnlock, npcInfoSync, npcInfoOnKill, npcInfoIntelText, npcInfoPanelHeadHtml, buyNpcInfoIntel, openNpcInfoIntel, rollBossDrops, pickPotionId, usePotion, useCrystal, damagePlayer, onPlayerDeath, finalizeDeath, respawnTown, spawnRabbit, killMonster, hitMonster, telegraphHit, updateMonster, tryDodge, trySprint, aimNearest, tryAttack, trySonic, trySkill2, updatePlayer, gmFullClear, toggleGodMode, gmKillAll, questSteps, currentStep, _stepObjDone, questObjectiveProgress, questObjectiveTarget, questStepText, questProgressText, syncQuestProgress, ensureQuestState, currentQuest, questBump, questOnKill, questOnUpgrade, questMonsterTargetIds, isQuestTargetMonster, questGuideTarget, _autoObstacle, autoWalkableCell, findPathAStar, cancelAutoPath, _ringPoint, startAutoPath, updateAutoPath, questTarget, updateQuestMarkers, claimQuestReward, _questExtra, questInteract, _gmFillStep, gmAdvanceQuestStep, gmCompleteQuest, ensureTutorialQ0, tutorialQ0Step, tutorialQ0Text, _tutBanner, startTutorialQ0, _tutAdvance, tutorialOnBuy, tutorialOnEquip, tutorialOnUpgrade, tutorialBankruptcyGuard, tutorialInteract, skipTutorialQ0, ensureStoryState, _storyFlagOn, storyScriptAvailable, findStoryScriptForProp, storyReadCount, _finishStoryScript, playStoryScript, tryStoryScript, ensureEquipSlots, forgeEquipOf, forgeMaxLv, forgeUpgradeSlot };
+export { ensureNewYear35, newYearEquipped35, newYearHint35, placeXiaofeiQuest35, openXiaofeiMerchant35, openXiaofeiQuest35, openXiaofeiTeaser36, openNyMemorial36, openNyPray361, resetDuduHome35, assassinCount220, assassinCfg220, spawnAssassins220, enterChestRoom220, exitChestRoom220, checkChestRoom220, ensureDudu220, updateDudu220, meow220, clickDudu220, updateNpcWander31, vfxForSkill, spawnSkillVfx, weaponGlowColor, weaponMaxUpgradeLv, updateVfx, weaponType, leader, equipOfChar, signatureActive, activeSignatures, skillDamageMult, equipPower, isUpgradeEquip, itemDesc, healFullParty, bossReqLevel, partnerMaxHp, ensureTeamState, TEAM_LOCK_TEXT, unlockChar, syncPartner, ensureCharStates, syncCharState, _preferredWeaponId, trySwap, tryUlt, partnerPathStep, updatePartner, partnerInTelegraph, damagePartner, newPlayer, weaponUpgradeLv, getComputedStats, maxHp, playerAtk, critRate, playerDef, addItem, gainExp, FLOATER_1043, floaterKind1043, floaterEvict1043, floater, outFloater1043, hurtFloater1043, healFloater1043, makeMonster, genMaze, bfsReachable, mazeConnected, FIELD_OBSTACLE_104, _fieldReserved104, _fieldWater104, _sampleFieldPoint104, _fieldLayoutConnected104, genFieldLayout104, spawnFieldMonsters, revealFog, townDecor, fieldDecor, dungeonDecor, dungeonTraps, hitDummy, dummiesInArc, updateTraps, landmarkForFloor, enterScene, maybeSpawnLost, buyItem, sellItem, alchemy, salvageEquip, tryUpgrade, usePowerPotion, useAntidote, npcHasQuest, openFunctionalNpc, openBlackSwordsman, interact, pickupNearestDrop, ensureBondState, bondDone, openBondStory, sideQuestAvailable, ensureStoryLineState, storyLineAvailable, storyLineLockReason, openStoryLine, ensureMedalState, medalStatus, medalOnEliteKill, exchangeMedal, ensureSideState, openSideQuest, ensureNpcInfoState, npcInfoStages, npcInfoUnlocked, bossDropText, npcInfoStageProgress, npcInfoAcceptQuest, _npcInfoUnlock, npcInfoSync, npcInfoOnKill, npcInfoIntelText, npcInfoPanelHeadHtml, buyNpcInfoIntel, openNpcInfoIntel, rollBossDrops, pickPotionId, usePotion, useCrystal, damagePlayer, onPlayerDeath, finalizeDeath, respawnTown, spawnRabbit, killMonster, hitMonster, telegraphHit, updateMonster, tryDodge, trySprint, aimNearest, tryAttack, trySonic, trySkill2, updatePlayer, gmFullClear, toggleGodMode, gmKillAll, questSteps, currentStep, _stepObjDone, questObjectiveProgress, questObjectiveTarget, questStepText, questProgressText, syncQuestProgress, ensureQuestState, currentQuest, questBump, questOnKill, questOnUpgrade, questMonsterTargetIds, isQuestTargetMonster, questGuideTarget, _autoObstacle, autoWalkableCell, findPathAStar, cancelAutoPath, _ringPoint, startAutoPath, updateAutoPath, questTarget, updateQuestMarkers, claimQuestReward, _questExtra, questInteract, _gmFillStep, gmAdvanceQuestStep, gmCompleteQuest, ensureTutorialQ0, tutorialQ0Step, tutorialQ0Text, _tutBanner, startTutorialQ0, _tutAdvance, tutorialOnBuy, tutorialOnEquip, tutorialOnUpgrade, tutorialBankruptcyGuard, tutorialInteract, skipTutorialQ0, ensureStoryState, _storyFlagOn, storyScriptAvailable, findStoryScriptForProp, storyReadCount, _finishStoryScript, playStoryScript, tryStoryScript, ensureEquipSlots, forgeEquipOf, forgeMaxLv, forgeUpgradeSlot };

@@ -3,7 +3,7 @@
 
 import { ASSET_CONFIG, BOSS_CONFIG, CAPE_COLORS, CHARACTER_ROSTER, CHAR_STYLE, CHARACTER_STORIES, CHARACTER_STORY_LINES, CHAT_CONFIG, CONFIG, DIALOGUE_PORTRAITS, DIALOGUE_PORTRAIT_ALIASES, EQUIP_SLOTS, EQUIP_SLOT_NAMES, FLOOR_CONFIG, FLOOR_STORY_THEMES, FLOOR_THEMES, INITIAL_QUEST_GUIDE, ITEM_CONFIG, TOWER_MASTER_GUIDE_STEPS, TOWER_MASTER_OPENING_FOCUS, TOWER_MASTER_OPENING_LINES, LOOT_TABLES, MAIN_QUESTS, MEDAL_CONFIG, MONSTER_CONFIG, NPC_CONFIG, ONBOARDING_FLOW, POTION_TIERS_1023, RARITY_TIERS, SHOP_CONFIG, SIDE_QUESTS, SIGNATURE_GEAR, STORY_SCRIPTS, TOWN_RIVER_1041, UPGRADE_CONFIG, VERSION_INFO, WEAPON_TYPES, WEAPON_TYPE_OF, forgeTierFor, getUpgradeLv, isDuplicateOrLowGold, openAchievements, questRewardCol, rarityOfItem, salvageYieldText, sellPriceFor, townRiverCenterY1041, townScale1066, townRiverBridges1066, RADIAL_TOWN_1065, FIELD_SHAPE_1065, fieldRiverCenterX1065, fieldShapeBlocked1065, dvGmEnabled } from './data/index.js?v=step8-1230';
 import { S, SoundSynth, canvas, charSpriteConfig, heroArtEnabled106, isHeroArtId106, setHeroArt106, clamp, clearAllSaves, dist, downloadSaveBackup, fogActive, hasLOS, hpColor, importSaveData, joyVec, keys, line, load, mouse, mulberry, parseSaveBackup, peekSave, sanitizeSaveText, save, unlockAudio, walkable, worldToScreen } from './engine_core.js?v=step8-1230';
-import { TEAM_LOCK_TEXT, activeSignatures, addItem, alchemy, npcInfoUnlocked, bossDropText, buyItem, cancelAutoPath, currentQuest, damagePlayer, ensureCharStates, ensureQuestState, ensureSideState, ensureTeamState, enterScene, equipOfChar, equipPower, exchangeMedal, forgeEquipOf, forgeMaxLv, forgeUpgradeSlot, getComputedStats, gmAdvanceQuestStep, gmCompleteQuest, gmFullClear, gmKillAll, interact, isUpgradeEquip, itemDesc, leader, makeMonster, maxHp, medalStatus, newPlayer, openStoryLine, partnerMaxHp, playerAtk, playerDef, questMonsterTargetIds, questStepText, revealFog, salvageEquip, sellItem, sideQuestAvailable, skipTutorialQ0, spawnRabbit, startAutoPath, startTutorialQ0, storyLineAvailable, storyLineLockReason, syncCharState, syncPartner, toggleGodMode, tryAttack, tryDodge, trySkill2, trySonic, trySprint, trySwap, tryUlt, tutorialOnEquip, tutorialQ0Text, updateQuestMarkers, useAntidote, useCrystal, usePotion, usePowerPotion, weaponType } from './gameplay_core.js?v=step8-1230';
+import { TEAM_LOCK_TEXT, activeSignatures, addItem, alchemy, npcInfoUnlocked, bossDropText, buyItem, cancelAutoPath, currentQuest, damagePlayer, ensureCharStates, ensureQuestState, ensureSideState, ensureTeamState, enterScene, equipOfChar, equipPower, exchangeMedal, forgeEquipOf, forgeMaxLv, forgeUpgradeSlot, getComputedStats, gmAdvanceQuestStep, gmCompleteQuest, gmFullClear, gmKillAll, interact, isUpgradeEquip, itemDesc, leader, makeMonster, maxHp, medalStatus, newPlayer, openStoryLine, partnerMaxHp, playerAtk, playerDef, questMonsterTargetIds, questStepText, revealFog, salvageEquip, sellItem, sideQuestAvailable, skipTutorialQ0, spawnRabbit, startAutoPath, startTutorialQ0, storyLineAvailable, storyLineLockReason, syncCharState, syncPartner, toggleGodMode, tryAttack, tryDodge, trySkill2, trySonic, trySprint, trySwap, tryUlt, tutorialOnEquip, tutorialQ0Text, updateQuestMarkers, ensureNewYear35, newYearHint35, placeXiaofeiQuest35, useAntidote, useCrystal, usePotion, usePowerPotion, weaponType } from './gameplay_core.js?v=step8-1230';
 
 
 /* ===== 10-6 主角團程式繪製圖（關閉態）=====
@@ -103,7 +103,7 @@ function openSquad() {
   }
   const _bc = S.player.bossCleared || {}, _tf = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].find((f) => !_bc[f]) || 10;
   const _pc = S.player.partnerId ? CHARACTER_ROSTER[S.player.partnerId] : null;
-  let h = '<div class="squadWrap1014"><div class="squadScroll1014">' + npcHeadHtml("squad") + "<h2>白鳥奏 — 小隊編制所</h2><p>情報：" + (_bc[10] ? "前十層領主已全破，《前線紫羅蘭英雄》！" : "下一目標第 " + _tf + " 層領主「" + BOSS_CONFIG[_tf].name + "」，血量剩 25% 進入狂暴，注意紅色預警範圍與安全區提示。") + "</p><p>隊長主控、搭檔AI自動戰鬥（普攻40%）。Q 真雙人控制權互換+連攜（冷卻10秒，硬直中不可切換），T奧義。搭檔力竭回城復活，不掉裝不陣亡。</p>";
+  let h = '<div class="squadWrap1014"><div class="squadScroll1014">' + npcHeadHtml("squad") + "<h2>白鳥奏 — 小隊編制所</h2><p>情報：" + (_bc[10] ? "前十層領主已全破，《前線緋紅誓約英雄》！" : "下一目標第 " + _tf + " 層領主「" + BOSS_CONFIG[_tf].name + "」，血量剩 25% 進入狂暴，注意紅色預警範圍與安全區提示。") + "</p><p>隊長主控、搭檔AI自動戰鬥（普攻40%）。Q 真雙人控制權互換+連攜（冷卻10秒，硬直中不可切換），T奧義。搭檔力竭回城復活，不掉裝不陣亡。</p>";
   const _teamOk = ensureTeamState();
   if (!_teamOk)
     h += "<p>\uD83D\uDD12 " + TEAM_LOCK_TEXT + "</p>";
@@ -191,10 +191,12 @@ function itemIconKind(id) {
   const it = ITEM_CONFIG[id] || {};
   if (WEAPON_TYPE_OF[id])
     return WEAPON_TYPE_OF[id].toLowerCase();
-  if (["ARMOR", "OFFHAND", "HELM", "GLOVES", "BOOTS"].includes(it.slot))
-    return "armor";
-  if (it.slot === "ACCESSORY")
-    return "accessory";
+  if (it.slot === "OFFHAND") return "shield"; /* 3-2 各部位 fallback 形狀分開，不再全是盾 */
+  if (it.slot === "HELM") return "helm";
+  if (it.slot === "ARMOR") return "armor";
+  if (it.slot === "GLOVES") return "gloves";
+  if (it.slot === "BOOTS") return "boots";
+  if (it.slot === "ACCESSORY") return "badge";
   if (/^POTION/.test(id))
     return "potion";
   if (/CRYSTAL/.test(id))
@@ -212,7 +214,12 @@ var _SVG_PATHS = {
   rapier: '<path d="M7 25 L25 7 M25 7 l3-3 M10 22 a4.5 4.5 0 1 0 4 4 M7 25 l-2 2"/>',
   axe: '<path d="M9 27 L23 9 M23 9 q7 1 6 8 q-5-3-9-2 M23 9 q-1-5 4-6 q1 5-4 6"/>',
   katana: '<path d="M5 27 Q18 18 27 5 M27 5 l1-2 M9 21 l3 3 M6 26 l-2 2"/>',
-  armor: '<path d="M16 4 l9 3 v8 q0 9-9 13 q-9-4-9-13 V7 Z M16 9 v13"/>',
+  armor: '<path d="M11 5 L6 9 l3 5 v13 h14 V14 l3-5 -5-4 a5 5 0 0 1-10 0 Z M9 20 h14"/>',
+  shield: '<path d="M16 4 l9 3 v8 q0 9-9 13 q-9-4-9-13 V7 Z M16 9 v13"/>',
+  helm: '<path d="M7 20 a9 9 0 0 1 18 0 M7 20 h18 M16 6 v14 M11 20 v5 M21 20 v5 M11 25 h10"/>',
+  gloves: '<path d="M11 27 V13 a2.5 2.5 0 0 1 5 0 V8 a2.5 2.5 0 0 1 5 0 v7 l3-3 a2.4 2.4 0 0 1 3.5 3 L22 22 v5 Z M11 27 h11"/>',
+  boots: '<path d="M10 4 h8 v12 l7 4 v5 H10 Z M10 25 h15 M10 20 h8"/>',
+  badge: '<circle cx="16" cy="13" r="7"/><path d="M16 9 l1.6 3.2 3.5.5 -2.5 2.5.6 3.5 -3.2-1.7 -3.2 1.7.6-3.5 -2.5-2.5 3.5-.5 Z M12 19 l-2 9 6-3 6 3 -2-9"/>',
   accessory: '<circle cx="16" cy="19" r="8"/><path d="M11 11 L16 4 L21 11 L16 14 Z"/>',
   potion: '<path d="M13 5 h6 M14 5 v6 l-5 8 a7 7 0 0 0 14 0 l-5-8 V5 M10 20 q6-3 12 0"/>',
   crystal: '<path d="M16 3 L25 13 L16 29 L7 13 Z M7 13 h18 M16 3 l-4 10 4 16 4-16"/>',
@@ -222,9 +229,13 @@ var _SVG_PATHS = {
 };
 function itemIconHtml(id) {
   const tier = rarityTierOf(id), kind = itemIconKind(id);
-  const _ic = typeof ASSET_CONFIG !== "undefined" && ASSET_CONFIG.ITEM_ICONS ? ASSET_CONFIG.ITEM_ICONS[id] : null;
+  let _ic = typeof ASSET_CONFIG !== "undefined" && ASSET_CONFIG.ITEM_ICONS ? ASSET_CONFIG.ITEM_ICONS[id] : null;
+  if (!_ic) { /* 3-2 掉落裝備通用正式圖：部位對應既有圖＋稀有度邊框色（白/藍/紫/金）區分 */
+    const _slot32 = (ITEM_CONFIG[id] || {}).slot;
+    _ic = { WEAPON:"icon_wpn_steel", OFFHAND:"icon_offhand_shield", HELM:"icon_helm_iron", ARMOR:"icon_armor", GLOVES:"icon_gloves_leather", BOOTS:"icon_boots_travel", ACCESSORY:"icon_badge_memory_warden" }[_slot32] || null;
+  }
   if (_ic)
-    return '<span class="itemIcon rarity-' + tier + '" title="' + RARITY_TIER_NAME[tier] + '" aria-hidden="true"><img class="itemIconImg" src="./assets/items/' + _ic + '.webp" alt="" onerror="this.remove()"></span>';
+    return '<span class="itemIcon rarity-' + tier + '" title="' + RARITY_TIER_NAME[tier] + '" aria-hidden="true"><img class="itemIconImg" src="./assets/items/' + _ic + '.webp?v=3-2" alt="" onerror="this.remove()"></span>';
   return '<span class="itemIcon rarity-' + tier + '" title="' + RARITY_TIER_NAME[tier] + '" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (_SVG_PATHS[kind] || _SVG_PATHS.material) + "</svg></span>";
 }
 var _logSeen = {};
@@ -276,18 +287,19 @@ function questText() {
   else {
     const tf = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].find((f) => !bc[f]);
     if (!tf)
-      main = "【前十層全破】《前線紫羅蘭英雄》自由探索、打寶強化或重刷領主";
+      main = "【前十層全破】《前線緋紅誓約英雄》自由探索、打寶強化或重刷領主";
     else
-      main = "【第 " + tf + " 層目標】擊敗" + BOSS_CONFIG[tf].name + " → " + (tf < 10 ? "挑戰迷宮領主、解鎖第 " + (tf + 1) + " 層" : "完成前十層冒險、獲得《前線紫羅蘭英雄》稱號");
+      main = "【第 " + tf + " 層目標】擊敗" + BOSS_CONFIG[tf].name + " → " + (tf < 10 ? "挑戰迷宮領主、解鎖第 " + (tf + 1) + " 層" : "完成前十層冒險、獲得《前線緋紅誓約英雄》稱號");
   }
-  return "<b>任務追蹤</b> " + main + '<br><span style="color:#ffd76a">\uD83E\uDDED 點擊此面板自動尋路（再點取消）</span><br>目前：第 ' + S.player.floor + " 層・" + sceneName + "・累計擊殺 " + (S.player.kills || 0) + "・已解鎖至第 " + S.player.unlocked + " 層";
+  const _nyHint35 = typeof newYearHint35 === "function" ? newYearHint35() : ""; /* 3-5 新年任務提示（只講樓層） */
+  return "<b>任務追蹤</b> " + main + (_nyHint35 ? '<br><span style="color:#ff9db4">' + _nyHint35 + "</span>" : "") + '<br><span style="color:#ffd76a">\uD83E\uDDED 點擊此面板自動尋路（再點取消）</span><br>目前：第 ' + S.player.floor + " 層・" + sceneName + "・累計擊殺 " + (S.player.kills || 0) + "・已解鎖至第 " + S.player.unlocked + " 層";
 }
 function nearInteractable() {
   if (S.player.dead || S.paused)
     return false;
   for (const p of S.map.props) {
     const _gate1044 = p.kind === "lab" || p.kind === "field" || p.kind === "portal"; /* 10-4-6 B2：傳送門 2.9 格 360 度免視線，與 interact 同步 */
-    if (dist(S.player, p) < (p.kind === "portal" ? 2.9 : _gate1044 ? 2.6 : p.kind === "questPartnerTamer" || p.kind === "storyRapier" ? 2.2 : 1.6) && (_gate1044 || hasLOS(S.player, p)))
+    if (dist(S.player, p) < (p.kind === "portal" ? 2.9 : _gate1044 ? 2.6 : p.kind === "questPartnerTamer" || p.kind === "storyRapier" ? 2.2 : p.kind === "xiaofeiMerchant" || p.kind === "xiaofeiQuest" || p.kind === "xiaofeiTeaser36" || p.kind === "nyMemorial36" || p.kind === "nyPray361" ? 2.0 : 1.6) && (_gate1044 || hasLOS(S.player, p)))
       return true;
   }
   if (S.map.chest && !S.map.chest.opened && dist(S.player, S.map.chest) < 1.4)
@@ -866,11 +878,11 @@ function requestFloor(f, dest, opts) {
 var ITEM_BAR_KEY_1063 = "bbh_item_bar_1066";
 var ITEM_BAR_DEFAULT_1063 = ["potion", "antidote", "crystal", "power"];
 var ITEM_BAR_DEFS_1063 = {
-  potion: { name: "回復藥水（合計）", icon: "./assets/items/icon_item_potion_hp_small.webp", cntId: "cntPotion" },
-  antidote: { name: "解毒水晶", icon: "./assets/items/icon_item_crystal_antidote.webp", cntId: "cntAntidote" },
-  crystal: { name: "傳送水晶", icon: "./assets/items/icon_item_crystal_teleport.webp", cntId: "cntCrystal" },
-  power: { name: "狂暴力量藥劑", icon: "./assets/items/icon_item_potion_atk_buff.webp", cntId: "cntPower1063" },
-  meat: { name: "S級燉鍋兔肉", icon: "./assets/items/icon_item_ragout_rabbit_meat.webp", cntId: "cntMeat" },
+  potion: { name: "回復藥水（合計）", icon: "./assets/items/icon_item_potion_hp_small.webp?v=3-2", cntId: "cntPotion", glyph: "🧪" },
+  antidote: { name: "解毒水晶", icon: "./assets/items/icon_item_crystal_antidote.webp?v=3-2", cntId: "cntAntidote", glyph: "💠" },
+  crystal: { name: "傳送水晶", icon: "./assets/items/icon_item_crystal_teleport.webp?v=3-2", cntId: "cntCrystal", glyph: "🔷" },
+  power: { name: "狂暴力量藥劑", icon: "./assets/items/icon_item_potion_atk_buff.webp?v=3-2", cntId: "cntPower1063", glyph: "🔥" },
+  meat: { name: "S級燉鍋兔肉", icon: "./assets/items/icon_item_ragout_rabbit_meat.webp?v=3-2", cntId: "cntMeat", glyph: "🍖" }, /* 3-2 圖示加版本參數避舊快取，載入失敗顯示 glyph 不消失 */
   none: { name: "（不顯示）", icon: "", cntId: "" }
 };
 function _validItemBar1063(v) {
@@ -904,7 +916,7 @@ function applyItemBar1063() {
     if (kind === "none") { b.title = "（不顯示）"; b.setAttribute("aria-label", "（不顯示）"); b.innerHTML = '<span class="key">' + (i + 1) + '</span>'; return; }
     b.title = def.name + "（快捷列第" + (i + 1) + "格）";
     b.setAttribute("aria-label", def.name);
-    b.innerHTML = '<span class="key">' + (i + 1) + '</span><img class="barIcon" src="' + def.icon + '" alt="" onerror="this.remove()"><span class="cnt" id="' + def.cntId + '">x' + itemBarCount1063(kind) + '</span>';
+    b.innerHTML = '<span class="key">' + (i + 1) + '</span><img class="barIcon" src="' + def.icon + '" alt="" width="24" height="24" onerror="this.outerHTML=\'<span class=&quot;barFallback32&quot; aria-hidden=&quot;true&quot;>' + (def.glyph || "◆") + '</span>\'"><span class="cnt" id="' + def.cntId + '">x' + itemBarCount1063(kind) + '</span>';
   });
   updateItemBarCounts1063();
   return getItemBarSlots1063();
@@ -1195,6 +1207,19 @@ function applyEquipSwap(slot) {
   return true;
 }
 var FULLBODY_220 = { NOVICE: "full_captain", PARTNER_BLACK_BLADE: "full_pauline", PARTNER_RAPIER: "full_abby", PARTNER_SMITH: "full_ariel", PARTNER_MERCHANT_AXE: "full_tina", PARTNER_03: "full_elly", PARTNER_TAMER: "full_apple", BEAST_TAMER: "full_apple", PARTNER_KATANA: "full_vicky", RED_SAMURAI: "full_vicky", PARTNER_GUIDE: "full_seiri" }; /* 2-20 雙人裝備全身大圖9張 */
+/* 3-5 新年套裝展示圖：七女和服全身圖依左至右順序切圖（波琳/艾比/艾莉兒/艾利/緹娜/薇琪/艾波），
+   隊長/星璃等無專屬切圖者用群像圖；384x576 webp 預載，切換不破圖不掉幀 */
+var NEWYEAR_FULL35 = { PARTNER_BLACK_BLADE: "newyear_pauline", PARTNER_RAPIER: "newyear_abby", PARTNER_SMITH: "newyear_ariel", PARTNER_03: "newyear_elly", PARTNER_MERCHANT_AXE: "newyear_tina", PARTNER_KATANA: "newyear_vicky", RED_SAMURAI: "newyear_vicky", PARTNER_TAMER: "newyear_apple", BEAST_TAMER: "newyear_apple" };
+var _nyPreload35 = {};
+var NEWYEAR_ID36 = { PARTNER_BLACK_BLADE: "pauline", PARTNER_RAPIER: "abby", PARTNER_SMITH: "ariel", PARTNER_03: "elly", PARTNER_MERCHANT_AXE: "tina", PARTNER_KATANA: "vicky", PARTNER_TAMER: "apple" };
+function preloadNewYear35() {
+  for (const k of [...Object.values(NEWYEAR_FULL35), "newyear_group"])
+    if (!_nyPreload35[k]) { const im = new Image(); im.decoding = "async"; im.src = "./assets/fullbody/" + k + ".webp"; _nyPreload35[k] = im; }
+  if (!_nyPreload35.bust) { const im = new Image(); im.decoding = "async"; im.src = "./assets/events/new_year_3_6/ny_half_lg_xiaofei.png"; _nyPreload35.bust = im; }
+  /* 3-6 預載紀念大圖＋七女 full_sm＋icons（sheet 由 engine anim 預載） */
+  for (const _src36 of ["ny_banner_main.webp", "ny_icon_invitation.png", "ny_icon_outfit.png", "ny_pray_half_lg.png", /* 3-6-1 祈願少女對話圖預載 */ ...Object.values(NEWYEAR_ID36).map((i) => "ny_full_sm_" + i + ".png")])
+    if (!_nyPreload35[_src36]) { const im = new Image(); im.decoding = "async"; im.src = "./assets/events/new_year_3_6/" + _src36; _nyPreload35[_src36] = im; }
+}
 function equipBustHtml1018(who) {
   const cid = equipCharId(who);
   const label = who === "leader" ? "\uD83D\uDC51 隊長" : "⚔️ 搭檔";
@@ -1205,7 +1230,11 @@ function equipBustHtml1018(who) {
   const src = portrait.bust || portrait.src;
   const bustKey = { PARTNER_GUIDE: "npc_guide", PARTNER_03: "partner_03", PARTNER_SMITH: "partner_smith" }[cid] || "";
   const _full220 = FULLBODY_220[cid];
-  const frameInner = heroArtEnabled106() && _full220
+  const _nyOn35 = ensureNewYear35().equipped; /* 3-5 新年套裝展示圖優先（預載切圖，fallback 原全身圖） */
+  if (_nyOn35) preloadNewYear35();
+  const frameInner = heroArtEnabled106() && _nyOn35
+    ? '<img class="equipFullImg220" src="' + (NEWYEAR_ID36[cid] ? "./assets/events/new_year_3_6/ny_full_sm_" + NEWYEAR_ID36[cid] + ".png" : "./assets/fullbody/newyear_group.webp") + '" data-fallback-src="./assets/fullbody/' + (_full220 || "newyear_group") + '.webp" alt="' + name + '新年套裝全身大圖" loading="eager" decoding="async" onerror="if(this.dataset.fallbackSrc&&!this.dataset.tried){this.dataset.tried=1;this.src=this.dataset.fallbackSrc}else{this.style.display=\'none\'}">'
+    : heroArtEnabled106() && _full220
     ? '<img class="equipFullImg220" src="./assets/fullbody/' + _full220 + '.webp" data-fallback-src="' + src + '" alt="' + name + '全身大圖" loading="eager" decoding="async" onerror="if(this.dataset.fallbackSrc&&!this.dataset.tried){this.dataset.tried=1;this.src=this.dataset.fallbackSrc}else{this.style.display=\'none\'}">'
     : heroArtEnabled106()
     ? '<img class="equipBustImg1018" src="' + src + '" data-fallback-src="' + portrait.src + '" alt="' + name + '半身圖" loading="eager" decoding="async" onerror="if(this.dataset.fallbackSrc&&!this.dataset.tried){this.dataset.tried=1;this.src=this.dataset.fallbackSrc}else{this.style.display=\'none\'}">'
@@ -1219,6 +1248,13 @@ function openEquip(sel) {
   const sigs = activeSignatures();
   if (sigs.length)
     h += sigs.map((x) => '<p><span class="sigBadge">✨專屬技能已啟動【' + x.name + "】</span> " + x.charName + "：" + x.desc + "</p>").join("");
+  { const _ny35 = ensureNewYear35(); /* 3-5 套裝切換列 */
+    if (_ny35.unlocked) {
+      preloadNewYear35();
+      h += '<div class="nySuitRow35"><span>🎍 套裝：</span><button data-ny-suit="orig" class="' + (!_ny35.equipped ? "nyOn35" : "") + '">原套裝</button><button data-ny-suit="newyear" class="' + (_ny35.equipped ? "nyOn35" : "") + '">新年套裝（全屬性+3%／HP+5%）</button></div>';
+    } else
+      h += '<p class="equipIntro1018">🎍 新年套裝：未解鎖（至 F1 主城中央水池找神祕商人小緋購買新年邀請卡，逐層尋訪解鎖）</p>';
+  }
   h += '<div class="equip3col1018">' + equipBustHtml1018("leader") + '<div class="equipMid1018"><div class="equipGridHead1018"><span>\uD83D\uDC51 隊長裝備</span><span>⚔️ 搭檔裝備</span></div><div class="equipGrid2x6_1018">';
   for (const slot of EQUIP_SLOTS) {
     h += equipSlotHtml("leader", slot, sel);
@@ -1272,6 +1308,20 @@ function openEquip(sel) {
       if (sel && applyEquipUnequip(sel.who, sel.slot))
         openEquip(sel);
     };
+  document.querySelectorAll("[data-ny-suit]").forEach((b) => b.onclick = () => { /* 3-5 切換套裝 */
+    const _ny35 = ensureNewYear35();
+    if (!_ny35.unlocked) return;
+    _ny35.equipped = b.dataset.nySuit === "newyear";
+    /* 切換當下同步寫 event 鏡像（穿/脫皆寫），再 ensure 正規化寫回，避免舊 equippedOutfit 殘留（DV7 FAIL 修復） */
+    if (S.player.eventNewYear && typeof S.player.eventNewYear === "object" && !Array.isArray(S.player.eventNewYear))
+      S.player.eventNewYear.equippedOutfit = _ny35.equipped ? "new_year" : "default";
+    ensureNewYear35(); /* 3-6 同步 eventNewYear.equippedOutfit */
+    if (typeof placeXiaofeiQuest35 === "function") placeXiaofeiQuest35(); /* 3-6 紀念點即時出現/消失 */
+    S.player.hp = Math.min(S.player.hp, maxHp());
+    if (S.partner) S.partner.hp = Math.min(S.partner.hp, partnerMaxHp());
+    save(true);
+    openEquip(sel);
+  });
   document.querySelector("[data-open-bag]").onclick = () => openBag();
   { const _dc1046 = document.querySelector("[data-close]"); if (_dc1046) _dc1046.onclick = closePanel; } /* 10-4-6 B5：空值守門，pageerror=0 */
   return true;
@@ -1735,7 +1785,7 @@ function openRename() {
       S.bannerT = 2.5;
       return;
     }
-    S.player.playerName = name;
+    S.player.playerName = name; S.player.name = name; /* 3-4 改名同步頭頂標籤 */
     save(true);
     closePanel();
     S.bannerColor = null;
@@ -1906,6 +1956,118 @@ function obEl(tag, text, cls) {
 }
 var bsSplashDismissed = false;
 var loginPhase216 = "phase0-beach"; /* 2-16 登入狀態機：phase0-beach→phase1-beam→phase2-tower */
+/* ===== 3-3 開場序幕 9 段狀態機 ===== */
+var intro33 = { step: "INTRO_BEACH", lockUntil: 0, lineIdx: 0, name: "轉生者", cape: "deepBlue", force: false };
+var INTRO33_LINES = [
+  ["塔主", "轉生者，歡迎來到黑塔世界"],
+  ["塔主", "這邊是一個刀與劍的世界，想要離開，只能去挑戰黑塔迷宮"],
+  ["轉生者", "我的朋友呢？我們剛剛還在沙灘玩"],
+  ["塔主", "她們也轉生到這個世界了，想要救她們，就要找到她們一起冒險挑戰黑塔"],
+  ["塔主", "準備好了嗎？"]
+];
+function intro33Set(step) { intro33.step = step; const ob = document.getElementById("onboard"); if (ob) ob.dataset.intro33 = step; return step; }
+function intro33Lock(ms) { intro33.lockUntil = Date.now() + (ms || 350); }
+function intro33Locked() { return Date.now() < intro33.lockUntil; }
+function intro33Panel(speaker, text, btns) {
+  const body = document.getElementById("onboardBody"); body.innerHTML = "";
+  const panel = obEl("div", null, "obPanel bbhInfo1067 intro33Panel");
+  if (speaker) panel.appendChild(obEl("h2", speaker));
+  panel.appendChild(obEl("p", text));
+  const row = obEl("div", null, "bbhInfoBtnRow1067");
+  for (const b of btns) { const btn = obEl("button", b.label); if (b.id) btn.id = b.id;
+    btn.onclick = (e) => { e.stopPropagation(); if (intro33Locked()) return; intro33Lock(); b.fn(); };
+    row.appendChild(btn); }
+  panel.appendChild(row); body.appendChild(panel);
+  const first = row.querySelector("button"); if (first) try { first.focus({ preventScroll: true }); } catch (_) {}
+  return panel;
+}
+function startIntro33Faint() { /* INTRO_FAINT_BLACKOUT */
+  intro33Set("INTRO_FAINT_BLACKOUT"); intro33Lock(1000); unlockAudio();
+  const sp = document.getElementById("bs-splash-screen"), ob = document.getElementById("onboard");
+  ob.hidden = false; ob.classList.remove("beam"); ob.dataset.loginStage = "intro33-faint";
+  document.getElementById("onboardBody").innerHTML = "";
+  if (sp) { sp.style.transition = "opacity 1s ease, filter 1s ease, transform 1s ease";
+    sp.style.opacity = "0"; sp.style.filter = "blur(6px) brightness(0)"; sp.style.transform = "translateY(24px) scale(1.04)"; }
+  ob.style.background = "#000";
+  setTimeout(() => { if (sp) { sp.hidden = true; sp.style.cssText = ""; } intro33Wake(); }, 1000);
+  return true;
+}
+function intro33Wake() { intro33Set("INTRO_WAKE_MODAL"); const ob = document.getElementById("onboard"); ob.style.background = "";
+  intro33Panel("轉生者", "我怎麼了，這是哪", [{ label: "確認", id: "intro33WakeOk", fn: () => intro33Tower(0) }]); }
+function intro33Tower(i) { intro33Set("INTRO_TOWER_SHADOW"); intro33.lineIdx = i;
+  const ob = document.getElementById("onboard"); ob.dataset.loginStage = "intro33-tower";
+  const line = INTRO33_LINES[i];
+  const last = i >= INTRO33_LINES.length - 1;
+  const panel = intro33Panel(line[0], line[1], [{ label: last ? "確認" : "繼續 ▶", id: "intro33TowerNext",
+    fn: () => last ? intro33ColorTown() : intro33Tower(i + 1) }]);
+  /* 塔主人類剪影（不魔化：無角無裂紋，僅剪影光影） */
+  const sil = obEl("div", null, "intro33Silhouette"); sil.setAttribute("aria-hidden", "true");
+  sil.innerHTML = '<svg viewBox="0 0 140 230" width="104" height="171" role="img" aria-label="塔主斗篷剪影"><defs><linearGradient id="intro34cloak" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#26324a"/><stop offset=".45" stop-color="#0a0f1c"/><stop offset="1" stop-color="#05070d"/></linearGradient><radialGradient id="intro34rim" cx=".5" cy=".18" r=".75"><stop offset="0" stop-color="rgba(143,216,255,.55)"/><stop offset="1" stop-color="rgba(143,216,255,0)"/></radialGradient></defs><ellipse cx="70" cy="222" rx="52" ry="7" fill="rgba(0,229,255,.22)"/><path d="M70 8 C48 10 38 28 40 48 C30 58 24 76 27 104 L18 218 C34 210 46 214 58 220 L64 150 L70 156 L76 150 L82 220 C94 214 106 210 122 218 L113 104 C116 76 110 58 100 48 C102 28 92 10 70 8 Z" fill="url(#intro34cloak)"/><path d="M70 8 C48 10 38 28 40 48 C30 58 24 76 27 104 L18 218 C34 210 46 214 58 220 L64 150 L70 156 L76 150 L82 220 C94 214 106 210 122 218 L113 104 C116 76 110 58 100 48 C102 28 92 10 70 8 Z" fill="url(#intro34rim)"/><ellipse cx="70" cy="40" rx="17" ry="21" fill="#131b2c"/><path d="M46 52 C54 66 86 66 94 52 C88 78 80 92 70 104 C60 92 52 78 46 52 Z" fill="#1b2740" opacity=".85"/><path d="M40 58 C30 92 30 150 24 214 M100 58 C110 92 110 150 116 214" stroke="rgba(143,216,255,.5)" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M52 96 C58 132 58 176 54 216 M88 96 C82 132 82 176 86 216" stroke="rgba(0,0,0,.55)" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="70" cy="82" r="6" fill="#8f1626" stroke="#f3c6cd" stroke-width="1.6"/></svg>'; /* 3-4 斗篷輪廓+光影層次人類剪影，不魔化 */
+  panel.insertBefore(sil, panel.firstChild);
+}
+function intro33TownBackdrop() { /* 3-4 轉場結束瞬間底層切初始城鎮金山街，對話疊城鎮畫面 */
+  const ob = document.getElementById("onboard");
+  if (!intro33.townReady) {
+    clearAllSaves(); S.player = newPlayer();
+    S.player.playerName = "轉生者"; S.player.name = "轉生者"; S.player.capeColor = "deepBlue";
+    S.player.leaderId = "NOVICE"; S.player.unlockedChars = ["NOVICE"];
+    S.player.equip.WEAPON = "WPN_TRAINING_SWORD";
+    S.player.col = ONBOARDING_FLOW.initial.col; S.player.bag.POTION_HP_SMALL = ONBOARDING_FLOW.initial.potions;
+    S.player.onboarding = { step: "TOWN_ARRIVAL_LINE", introChoice: null };
+    enterScene("TOWN", 1); /* onboardingActive=true：水印/導覽/存檔皆抑制，僅建城鎮底圖 */
+    intro33.townReady = true;
+  }
+  S.paused = true; /* 對話期間鎖移動，TOWN_READY 交還 */
+  ob.classList.add("intro33TownBg"); ob.dataset.loginStage = "intro33-town";
+  return true;
+}
+function intro33ColorTown() { intro33Set("TRANSITION_COLOR_TOWN"); intro33Lock(1200);
+  const ob = document.getElementById("onboard"); ob.classList.add("beam"); ob.dataset.loginStage = "intro33-color";
+  document.getElementById("onboardBody").innerHTML = "";
+  setTimeout(() => { ob.classList.remove("beam"); intro33TownBackdrop(); intro33Arrival(); }, 1200); }
+function intro33Arrival() { intro33Set("TOWN_ARRIVAL_LINE");
+  intro33Panel("轉生者", "這是哪？", [{ label: "繼續 ▶", id: "intro33ArrivalNext", fn: () => intro33Reception(0) }]); }
+function intro33Reception(i) { intro33Set("TOWN_RECEPTION_NAME");
+  const lines = ["嗨，又是一個轉生者嗎？", "你的名字是什麼？"];
+  if (i < lines.length) { intro33Panel("塔主", lines[i], [{ label: "繼續 ▶", id: "intro33ReceptNext", fn: () => intro33Reception(i + 1) }]); return; }
+  const body = document.getElementById("onboardBody"); body.innerHTML = "";
+  const panel = obEl("div", null, "obPanel bbhInfo1067 intro33Panel");
+  panel.appendChild(obEl("h2", "塔主")); panel.appendChild(obEl("p", "你的名字是什麼？"));
+  const input = document.createElement("input"); input.id = "intro33Name"; input.maxLength = ONBOARDING_FLOW.maxNameLen; input.value = "轉生者";
+  panel.appendChild(input);
+  /* 3-4 命名彈窗精簡：移除披風快選，僅輸入框+確認/取消 */
+  const brow = obEl("div", null, "bbhInfoBtnRow1067");
+  const ok = obEl("button", "確認"); ok.id = "intro33NameOk";
+  const confirmName = () => { if (intro33Locked()) return; intro33Lock();
+    intro33.name = sanitizeSaveText(input.value, ONBOARDING_FLOW.maxNameLen) || "轉生者"; intro33Choice(); };
+  ok.onclick = confirmName;
+  const cancel = obEl("button", "取消"); cancel.id = "intro33NameCancel";
+  cancel.onclick = () => { input.value = "轉生者"; input.focus(); }; /* 取消防呆：回預設不離開流程 */
+  brow.appendChild(ok); brow.appendChild(cancel); panel.appendChild(brow); body.appendChild(panel);
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); confirmName(); }
+    if (e.key === "Escape") { e.preventDefault(); input.value = "轉生者"; } e.stopPropagation(); });
+  try { input.focus({ preventScroll: true }); input.select(); } catch (_) {}
+}
+function intro33Choice() { intro33Set("TOWN_INTRO_CHOICE");
+  intro33Panel("塔主", "需要跟你介紹這個世界嗎？", [
+    { label: "跳過劇情", id: "intro33Skip", fn: () => intro33Ready("SKIP") },
+    { label: "開始主線劇情", id: "intro33Main", fn: () => intro33Ready("MAIN_STORY") }]); }
+function intro33Ready(choice) { intro33Set("TOWN_READY");
+  if (!intro33.townReady) { clearAllSaves(); S.player = newPlayer(); } /* 3-4 已在城鎮底圖則沿用同一玩家/場景 */
+  S.player.playerName = intro33.name || "轉生者"; S.player.name = S.player.playerName;
+  S.player.capeColor = CAPE_COLORS[intro33.cape] ? intro33.cape : "deepBlue";
+  S.player.leaderId = "NOVICE"; S.player.unlockedChars = ["NOVICE"];
+  S.player.equip.WEAPON = "WPN_TRAINING_SWORD";
+  S.player.col = ONBOARDING_FLOW.initial.col; S.player.bag.POTION_HP_SMALL = ONBOARDING_FLOW.initial.potions;
+  S.player.onboarding = { step: "DONE", introChoice: choice };
+  if (choice === "SKIP") { S.player.hasSeenIntro = true; S.player.hasSeenGuide = true; }
+  if (choice === "MAIN_STORY") S._intro33SkipOpening = true; /* 3-3 enterScene自動導覽前先設，防舊宣言重播 */
+  const _ob34 = document.getElementById("onboard"); if (_ob34) _ob34.classList.remove("intro33TownBg");
+  finishOnboarding(); if (!intro33.townReady) enterScene("TOWN", 1); revealHud1044(); save(true);
+  S.banner = ""; S.bannerT = 0; /* 3-4 移除重複迎賓橫幅 */
+  if (choice === "MAIN_STORY") start黑咲玲奈Guide(); /* 3-3 不重播舊塔主宣言 */
+  return true;
+}
 function dismissBsSplash() {
   if (loginPhase216 !== "phase0-beach")
     return false;
@@ -1913,6 +2075,7 @@ function dismissBsSplash() {
   if (!sp || sp.hidden)
     return false;
   bsSplashDismissed = true;
+  if (intro33.force || !peekSave()) { intro33.force = false; loginPhase216 = "intro33"; return startIntro33Faint(); }
   loginPhase216 = "phase1-beam";
   unlockAudio();
   /* Phase1：彩色光束轉場（fx_link_spectrum＋暗角，CSS 控制閃爍）；轉場結束後才切底層黑塔背景 */
@@ -2022,7 +2185,7 @@ function showOnboardBranch() {
     re.onclick = () => {
       if (window.__bbhConfirm("確定刪除現有存檔並重新開始？此動作無法復原。")) {
         clearAllSaves();
-        showCreatePanel();
+        intro33.force = true; showEnterTower();
       }
     };
     _row1067.appendChild(re);
@@ -2082,7 +2245,7 @@ function revealHud1044() {
 function createCharacter(name, cape) {
   clearAllSaves();
   S.player = newPlayer();
-  S.player.playerName = sanitizeSaveText(name, ONBOARDING_FLOW.maxNameLen) || ONBOARDING_FLOW.defaultName;
+  S.player.playerName = sanitizeSaveText(name, ONBOARDING_FLOW.maxNameLen) || ONBOARDING_FLOW.defaultName; S.player.name = S.player.playerName; /* 3-4 名稱同步 */
   S.player.capeColor = CAPE_COLORS[cape] ? cape : "deepBlue";
   S.player.leaderId = "NOVICE";
   S.player.unlockedChars = ["NOVICE"];
@@ -2093,9 +2256,7 @@ function createCharacter(name, cape) {
   enterScene("TOWN", 1);
   revealHud1044(); /* 10-4-4 */
   save(true);
-  S.bannerColor = null;
-  S.banner = "歡迎來到黑塔，" + S.player.playerName;
-  S.bannerT = 3;
+  S.banner = ""; S.bannerT = 0; /* 3-4 移除重複迎賓橫幅 */
   start黑咲玲奈Guide();
   return true;
 }
@@ -2175,6 +2336,7 @@ function start黑咲玲奈Guide() {
   return true;
 }
 function applyOpeningStep() {
+  if (S._intro33SkipOpening) { S._intro33SkipOpening = false; return finishOpeningToTutorial(); } /* 3-3 舊塔主宣言移除 */
   document.querySelectorAll(".guideHighlight").forEach((el) => el.classList.remove("guideHighlight"));
   const box = document.getElementById("guideBox");
   if (box)
@@ -2527,6 +2689,8 @@ function drawMiniMap(force) {
       dot(o.x, o.y, "rgba(200,205,215,.75)", 2.6);
   }
   for (const p of S.map.props) {
+    if (p.kind === "xiaofeiQuest")
+      continue; /* 3-6-1 小修正：盲找身影永不顯示小地圖標記（只講層不講地點，綠點亦洩漏位置） */
     if (!seen(p.x, p.y))
       continue;
     const _qm1038r = p.questMark === "!" || p.questMark === "★"; /* 10-3-8R 可接/可回報任務 NPC 黃光 */

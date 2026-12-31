@@ -111,8 +111,8 @@ function walkable(x, y) {
     return true;
   if (x < 0.6 || y < 0.6 || x > S.map.w - 0.6 || y > S.map.h - 0.6)
     return false;
-  if (isWaterCell(x, y))
-    return false;
+  if (isWaterCell(x, y) && !(S.player && S.player.scene === "LABYRINTH"))
+    return false; /* 3-2 迷宮藍色水格改可走淺水（野外水域仍不可走） */
   if (S.player && S.player.scene === "TOWN" && townRiverAt1041(x, y, S.player.floor)) /* 10-4-1：河道不可穿越（橋面除外） */
     return false;
   if (S.player && S.player.scene === "TOWN" && S.player.floor === 1 && townRingCanalAt1065(x, y)) /* 10-6-5：環形水道不可涉水，僅橋可跨 */
@@ -522,10 +522,80 @@ var SAVE_KEYS_1032 = [CONFIG.SAVE_KEY, "bbh_manual_save_v1"];
 function sanitizeSaveText(v, max) {
   return typeof v === "string" ? v.replace(/[<>&"'`\u0000-\u001f\u007f]/g, "").trim().slice(0, max || 40) : "";
 }
+
+/* ===== 3-1 migrateSave：舊存檔（2-3-7 及更早）遷移，唯讀備份優先、不拒收非3-1 ===== */
+function migrateSave(player, meta) {
+  const report = { mapped: [], defaulted: [], manual: [] };
+  if (!player || typeof player !== "object") return { player, report };
+  const alias = { npc_reina_old:"bust_reina_redwhite", boss_f20_old:"boss_f20_redwhite", bust_reina_architect:"bust_reina_redwhite" };
+  for (const k of Object.keys(alias)) if (k in player) { player[alias[k]] = player[k]; delete player[k]; report.mapped.push(k+"->"+alias[k]); }
+  if (!player.guild || typeof player.guild !== "object") { player.guild = { name:"緋紅誓約", palette:"crimson_white" }; report.defaulted.push("guild"); }
+  else {
+    if (player.guild.name !== "緋紅誓約") { report.mapped.push("guild.name:"+player.guild.name+"->緋紅誓約"); player.guild.name = "緋紅誓約"; }
+    player.guild.palette = player.guild.palette ?? "crimson_white";
+    if (player.guild.palette !== "crimson_white") player.guild.palette = "crimson_white";
+  }
+  player.contractFlags = player.contractFlags ?? {}; if (!Object.keys(player.contractFlags).length) report.defaulted.push("contractFlags");
+  player.floorTrial = player.floorTrial ?? {}; if (!Object.keys(player.floorTrial).length) report.defaulted.push("floorTrial");
+  player.name = player.name ?? player.playerName ?? "轉生者"; if (!player.name) player.name = "轉生者";
+  if (!player.onboarding || typeof player.onboarding !== "object") { player.onboarding = { step: "DONE", introChoice: null }; report.defaulted.push("onboarding"); }
+  player.onboarding.step = player.onboarding.step ?? "DONE";
+  player.onboarding.introChoice = player.onboarding.introChoice ?? null;
+  player.version31 = "3-1"; player.version33 = "3-3";
+  /* 3-5 新年任務欄位遷移：舊存檔補預設、亂值淨化（stage 0未買卡/1~5進行中/6完成） */
+  if (!player.newYearQuest || typeof player.newYearQuest !== "object" || Array.isArray(player.newYearQuest)) { player.newYearQuest = { stage: 0, seed: null, card: false, unlocked: false, equipped: false, spots: {} }; report.defaulted.push("newYearQuest"); }
+  else {
+    const _ny = player.newYearQuest;
+    _ny.stage = Math.max(0, Math.min(6, Math.floor(+_ny.stage) || 0));
+    _ny.seed = Number.isFinite(+_ny.seed) && _ny.seed != null ? Math.floor(+_ny.seed) : null;
+    _ny.card = !!_ny.card || _ny.stage > 0;
+    _ny.unlocked = !!_ny.unlocked || _ny.stage >= 6;
+    if (_ny.unlocked) _ny.stage = 6;
+    _ny.equipped = !!_ny.equipped && _ny.unlocked;
+    if (!_ny.spots || typeof _ny.spots !== "object" || Array.isArray(_ny.spots)) _ny.spots = {};
+    for (const _k of Object.keys(_ny.spots)) {
+      const _sp = _ny.spots[_k];
+      if (!["1","2","3","4","5"].includes(_k) || !_sp || !["TOWN","FIELD","LABYRINTH"].includes(_sp.scene)) { delete _ny.spots[_k]; continue; }
+      _sp.u = Math.max(0.05, Math.min(0.95, +_sp.u || 0.5));
+      _sp.v = Math.max(0.05, Math.min(0.95, +_sp.v || 0.5));
+    }
+  }
+  /* 3-6 eventNewYear 遷移：與 newYearQuest 雙向合併（取較高進度、3-5 進度保留）、亂值淨化 */
+  {
+    const _q36 = player.newYearQuest;
+    let _ev36 = player.eventNewYear;
+    if (!_ev36 || typeof _ev36 !== "object" || Array.isArray(_ev36)) { _ev36 = {}; report.defaulted.push("eventNewYear"); }
+    const _evStage36 = Math.max(0, Math.min(6, Math.floor(+_ev36.currentStage) || 0));
+    if (_evStage36 > _q36.stage) _q36.stage = _evStage36;
+    if (_ev36.hasInvitationCard) _q36.card = true;
+    if (_ev36.outfitUnlocked) _q36.unlocked = true;
+    if (_q36.unlocked) _q36.stage = 6;
+    _q36.card = !!_q36.card || _q36.stage > 0;
+    /* 穿戴以 newYearQuest.equipped 為權威：拉高進度不回拉 equipped，
+       舊 event.equippedOutfit=new_year 不得把已脫下的套裝穿回（DV7 FAIL 修復）；下方 event 由 quest 衍生寫回 */
+    _q36.equipped = !!_q36.equipped && _q36.unlocked;
+    if ((!_q36.spots || !Object.keys(_q36.spots).length) && _ev36.stagePositions && typeof _ev36.stagePositions === "object" && !Array.isArray(_ev36.stagePositions)) {
+      _q36.spots = {};
+      for (const _k36 of Object.keys(_ev36.stagePositions)) {
+        const _sp36 = _ev36.stagePositions[_k36];
+        if (!["1","2","3","4","5"].includes(_k36) || !_sp36 || !["TOWN","FIELD","LABYRINTH"].includes(_sp36.scene)) continue;
+        _q36.spots[_k36] = { scene: _sp36.scene, u: Math.max(0.05, Math.min(0.95, +_sp36.u || 0.5)), v: Math.max(0.05, Math.min(0.95, +_sp36.v || 0.5)) };
+      }
+    }
+    const _date36 = (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+    _q36.lastFortuneDate = _date36(_q36.lastFortuneDate) || _date36(_ev36.lastFortuneDate);
+    if (!["大吉","中吉","星運"].includes(_q36.lastFortune)) _q36.lastFortune = null;
+    const _done36 = _q36.unlocked ? [1,2,3,4,5] : Array.from({ length: Math.max(0, Math.min(5, _q36.stage - 1)) }, (_, i) => i + 1);
+    player.eventNewYear = { hasInvitationCard: _q36.card, cardPrice: 2027, currentStage: _q36.stage, completedStages: _done36, stagePositions: _q36.spots, outfitUnlocked: _q36.unlocked, equippedOutfit: _q36.equipped ? "new_year" : "default", lastFortuneDate: _q36.lastFortuneDate };
+  }
+  try { if (typeof localStorage !== "undefined" && meta && meta.raw) localStorage.setItem("bbh_save_backup_pre31", meta.raw); } catch(e) {}
+  return { player, report };
+}
+
 function buildSaveData() {
   try { syncCharState(); } catch (e) {}
   try { achEnsure(); } catch (e) {}
-  return { level: clamp(Math.floor(+S.player.level) || 1, 1, 999), exp: S.player.exp, col: S.player.col, kills: S.player.kills, floor: S.player.floor, unlocked: S.player.unlocked, equip: S.player.equip, bag: S.player.bag, lost: S.player.lost, cleared: S.player.cleared, hp: Math.ceil(S.player.hp), scene: S.player.scene, poison: S.player.poison || 0, hot: S.player.hot || 0, chestOpened: S.player.chestOpened || {}, bossCleared: S.player.bossCleared || {}, mazeSeeds: S.player.mazeSeeds || {}, stats: S.player.stats, freePoints: S.player.freePoints || 0, upgrades: S.player.upgrades || {}, permHp: S.player.permHp || 0, unlockedChars: S.player.unlockedChars || ["NOVICE"], deadChars: S.player.deadChars || [], leaderId: S.player.leaderId || "NOVICE", partnerId: S.player.partnerId || null, partnerHp: S.partner ? Math.ceil(S.partner.hp) : S.player._partnerHp != null ? S.player._partnerHp : null, partnerDown: S.partner ? !!S.partner.down : !!S.player._partnerDown, switchCd: S.player.switchCd || 0, ultCd: S.player.ultCd || 0, playerName: S.player.playerName || "無名轉生者", capeColor: S.player.capeColor || "deepBlue", hasSeenIntro: !!S.player.hasSeenIntro, hasSeenFieldGuide: !!S.player.hasSeenFieldGuide, dualBlades: !!S.player.dualBlades, npcInfoIntel: S.player.npcInfoIntel || {}, npcInfoQuests: S.player.npcInfoQuests || {}, npcInfoUnlockedFloors: S.player.npcInfoUnlockedFloors || [], npcInfoUnlocked: !!S.player.npcInfoUnlocked, charStates: S.player.charStates || {}, title: S.player.title || null, hasSeenGuide: !!S.player.hasSeenGuide, tutorialQ0: S.player.tutorialQ0 || null, rapierMet: !!S.player.rapierMet, mainQuests: S.player.mainQuests || {}, bondStories: S.player.bondStories || {}, sideQuests: S.player.sideQuests || {}, storyReadFlags: S.player.storyReadFlags || {}, storyFlags: S.player.storyFlags || {}, endingSeen: !!S.player.endingSeen, starburst16: !!S.player.starburst16, blackBladePlus20: !!S.player.blackBladePlus20, teamUnlocked: !!S.player.teamUnlocked, medalPity: S.player.medalPity || {}, storyLines: S.player.storyLines || {}, miracleBattleUsed: S.player.miracleBattleUsed || 0, floorDeaths: S.player.floorDeaths || {}, achievements: S.player.achievements || {}, titles: S.player.titles || [], achStats: S.player.achStats || {}, bossMaxHit: S.player.bossMaxHit || {}, _earlySupportGranted: !!S.player._earlySupportGranted, groundDrops: S.groundDrops.filter((d) => rarityOf(d.itemId) === "gold"), duduGift220: S.player.duduGift220 || null }; /* 2-20 嘟嘟贈禮日期/次數 */
+  return { level: clamp(Math.floor(+S.player.level) || 1, 1, 999), exp: S.player.exp, col: S.player.col, kills: S.player.kills, floor: S.player.floor, unlocked: S.player.unlocked, equip: S.player.equip, bag: S.player.bag, lost: S.player.lost, cleared: S.player.cleared, hp: Math.ceil(S.player.hp), scene: S.player.scene, poison: S.player.poison || 0, hot: S.player.hot || 0, chestOpened: S.player.chestOpened || {}, bossCleared: S.player.bossCleared || {}, mazeSeeds: S.player.mazeSeeds || {}, stats: S.player.stats, freePoints: S.player.freePoints || 0, upgrades: S.player.upgrades || {}, permHp: S.player.permHp || 0, unlockedChars: S.player.unlockedChars || ["NOVICE"], deadChars: S.player.deadChars || [], leaderId: S.player.leaderId || "NOVICE", partnerId: S.player.partnerId || null, partnerHp: S.partner ? Math.ceil(S.partner.hp) : S.player._partnerHp != null ? S.player._partnerHp : null, partnerDown: S.partner ? !!S.partner.down : !!S.player._partnerDown, switchCd: S.player.switchCd || 0, ultCd: S.player.ultCd || 0, playerName: S.player.playerName || "無名轉生者", capeColor: S.player.capeColor || "deepBlue", hasSeenIntro: !!S.player.hasSeenIntro, hasSeenFieldGuide: !!S.player.hasSeenFieldGuide, dualBlades: !!S.player.dualBlades, npcInfoIntel: S.player.npcInfoIntel || {}, npcInfoQuests: S.player.npcInfoQuests || {}, npcInfoUnlockedFloors: S.player.npcInfoUnlockedFloors || [], npcInfoUnlocked: !!S.player.npcInfoUnlocked, charStates: S.player.charStates || {}, title: S.player.title || null, hasSeenGuide: !!S.player.hasSeenGuide, tutorialQ0: S.player.tutorialQ0 || null, rapierMet: !!S.player.rapierMet, mainQuests: S.player.mainQuests || {}, bondStories: S.player.bondStories || {}, sideQuests: S.player.sideQuests || {}, storyReadFlags: S.player.storyReadFlags || {}, storyFlags: S.player.storyFlags || {}, endingSeen: !!S.player.endingSeen, starburst16: !!S.player.starburst16, blackBladePlus20: !!S.player.blackBladePlus20, teamUnlocked: !!S.player.teamUnlocked, medalPity: S.player.medalPity || {}, storyLines: S.player.storyLines || {}, miracleBattleUsed: S.player.miracleBattleUsed || 0, floorDeaths: S.player.floorDeaths || {}, achievements: S.player.achievements || {}, titles: S.player.titles || [], achStats: S.player.achStats || {}, bossMaxHit: S.player.bossMaxHit || {}, _earlySupportGranted: !!S.player._earlySupportGranted, groundDrops: S.groundDrops.filter((d) => rarityOf(d.itemId) === "gold"), duduGift220: S.player.duduGift220 || null, guild: S.player.guild || { name:"緋紅誓約", palette:"crimson_white" }, contractFlags: S.player.contractFlags || {}, floorTrial: S.player.floorTrial || {}, version31: "3-1", name: S.player.name || S.player.playerName || "轉生者", onboarding: S.player.onboarding || { step: "DONE", introChoice: null }, version33: "3-3", newYearQuest: S.player.newYearQuest || { stage: 0, seed: null, card: false, unlocked: false, equipped: false, spots: {}, lastFortuneDate: null, lastFortune: null }, eventNewYear: (() => { const _q36 = S.player.newYearQuest || {}; const _st36 = Math.max(0, Math.min(6, Math.floor(+_q36.stage) || 0)); const _un36 = !!_q36.unlocked || _st36 >= 6; return { hasInvitationCard: !!_q36.card || _st36 > 0, cardPrice: 2027, currentStage: _un36 ? 6 : _st36, completedStages: _un36 ? [1,2,3,4,5] : Array.from({ length: Math.max(0, Math.min(5, _st36 - 1)) }, (_, i) => i + 1), stagePositions: _q36.spots || {}, outfitUnlocked: _un36, equippedOutfit: _q36.equipped && _un36 ? "new_year" : "default", lastFortuneDate: typeof _q36.lastFortuneDate === "string" ? _q36.lastFortuneDate : null }; })() }; /* 3-5/3-6 新年任務+eventNewYear */ /* 3-3 開場狀態 */ /* 2-20 嘟嘟贈禮日期/次數 */
 }
 function _saveEnvelopeMeta(raw) {
   try {
@@ -647,6 +717,7 @@ function parseSaveBackup(text) {
 function importSaveData(text) {
   const parsed = parseSaveBackup(text);
   if (!parsed.ok) return parsed;
+  const _mig31 = migrateSave(parsed.player, { raw: text }); /* 3-1 唯讀備份+遷移回報 */
   const backupRaw = {};
   try {
     for (const k of SAVE_KEYS_1032) backupRaw[k] = localStorage.getItem(k);
@@ -659,7 +730,7 @@ function importSaveData(text) {
     S._knownSaveAt = {};
     for (const k of SAVE_KEYS_1032) S._knownSaveAt[k] = savedAt;
     if (!load(true)) throw new Error("load failed");
-    return { ok: true, summary: parsed.summary, meta: parsed.meta };
+    return { ok: true, summary: parsed.summary, meta: parsed.meta, migrateReport: _mig31.report };
   } catch (e) {
     try {
       for (const k of SAVE_KEYS_1032) {
@@ -706,11 +777,11 @@ function load(manual) {
     const _hadAch103 = !!(s.player && s.player.achievements);
     const _snap = JSON.stringify(S.player);
     try {
-      migratePartnerIds1055(s.player); /* 10-5-5：CRC32 已先驗原檔，再遷移舊搭檔 ID */
+      migratePartnerIds1055(s.player); migrateSave(s.player, { raw }); /* 3-1 */ /* 10-5-5：CRC32 已先驗原檔，再遷移舊搭檔 ID */
       const _known = new Set(Object.keys(newPlayer()));
       Object.assign(S.player, s.player);
       for (const k in S.player)
-        if (!_known.has(k) && !["groundDrops", "chestOpened", "bossCleared", "mazeSeeds", "partnerHp", "partnerDown", "_partnerHp", "_partnerDown", "_lastBossHit", "bondStories", "sideQuests", "endingSeen", "starburst16", "blackBladePlus20"].includes(k))
+        if (!_known.has(k) && !["groundDrops", "chestOpened", "bossCleared", "mazeSeeds", "partnerHp", "partnerDown", "_partnerHp", "_partnerDown", "_lastBossHit", "bondStories", "sideQuests", "endingSeen", "starburst16", "blackBladePlus20", "guild", "contractFlags", "floorTrial", "version31", "duduGift220"].includes(k))
           delete S.player[k];
       S.player.state = "idle";
       S.player.stun = 0;
@@ -879,9 +950,13 @@ function load(manual) {
       if (!CAPE_COLORS[S.player.capeColor])
         S.player.capeColor = "deepBlue";
       S.player.hasSeenIntro = !!S.player.hasSeenIntro;
+      S.player.name = sanitizeSaveText(S.player.name, 12) || S.player.playerName || "轉生者";
+      if (!S.player.onboarding || typeof S.player.onboarding !== "object") S.player.onboarding = { step: "DONE", introChoice: null };
+      if (!["INTRO_BEACH","DONE"].includes(S.player.onboarding.step)) S.player.onboarding.step = "DONE";
+      if (!["SKIP","MAIN_STORY",null].includes(S.player.onboarding.introChoice)) S.player.onboarding.introChoice = null;
       S.player.hasSeenFieldGuide = !!S.player.hasSeenFieldGuide;
       S.player.hasSeenGuide = !!S.player.hasSeenGuide || S.player.hasSeenIntro;
-      S.player.title = sanitizeSaveText(S.player.title, 20) || (S.player.bossCleared && S.player.bossCleared[10] ? "前線紫羅蘭英雄" : null);
+      S.player.title = sanitizeSaveText(S.player.title, 20) || (S.player.bossCleared && S.player.bossCleared[10] ? "前線緋紅誓約英雄" : null);
       S.player.cleared = !!S.player.cleared || !!(S.player.bossCleared && (S.player.bossCleared[20] || S.player.bossCleared[10]));
       S.player.bondStories = S.player.bondStories && typeof S.player.bondStories === "object" && !Array.isArray(S.player.bondStories) ? S.player.bondStories : {};
       S.player.sideQuests = S.player.sideQuests && typeof S.player.sideQuests === "object" && !Array.isArray(S.player.sideQuests) ? S.player.sideQuests : {};
@@ -915,8 +990,8 @@ function load(manual) {
   }
 }
 function isWall(x, y) {
-  if (isWaterCell(x, y))
-    return true;
+  if (isWaterCell(x, y) && !(S.player && S.player.scene === "LABYRINTH"))
+    return true; /* 3-2 迷宮淺水可走，isWall 與 walkable 同步豁免 */
   if (S.player && S.player.scene === "TOWN" && townRiverAt1041(x, y, S.player.floor)) /* 10-4-1：河道擋移動（橋面除外） */
     return true;
   if (S.player && S.player.scene === "TOWN" && S.player.floor === 1 && townRingCanalAt1065(x, y)) /* 10-6-5：環形水道擋移動（橋面除外） */
@@ -1056,106 +1131,227 @@ function bossSpriteFloor(e) {
 function bossSpriteConfig(e) {
   return ASSET_CONFIG.BOSSES[bossSpriteFloor(e)] || null;
 }
+
+/* ===== 3-1 動畫幀系統：主角三幀跑/攻、魔王三幀、野怪二幀、NPC二幀走、嘟嘟走/滾 ===== */
+var ANIM31_HERO = { NOVICE:"captain", PARTNER_BLACK_BLADE:"pauline", PARTNER_RAPIER:"abby", PARTNER_03:"elly", PARTNER_SMITH:"ariel", RED_SAMURAI:"vicky", PARTNER_KATANA:"vicky", BEAST_TAMER:"apple", PARTNER_TAMER:"apple", PARTNER_GUIDE:"seiri", PARTNER_MERCHANT_AXE:"tina" };
+function anim31Entries() {
+  const out = [], seen = {};
+  const add = (name) => { if (!seen[name]) { seen[name]=1; out.push(["anim:"+name, {src:"./assets/anim/"+name+".webp", scale:1, offsetY:0, flipDefault:false}]); } };
+  for (const b of Object.values(ANIM31_HERO)) for (const k of ["run1","run2","run3","atk1","atk2","atk3"]) add(b+"_"+k);
+  /* 3-6 新年套裝 sprite sheet（七女 run/attack）＋小緋 fly＋full_sm 待機，預載不破圖 */
+  for (const _b36 of ["pauline","abby","ariel","elly","tina","vicky","apple"])
+    for (const _k36 of ["run","attack"]) out.push(["anim:ny_"+_k36+"_"+_b36+"_sheet", { src: "./assets/events/new_year_3_6/ny_"+_k36+"_"+_b36+"_sheet.png", scale: 1, offsetY: 0, flipDefault: false }]);
+  out.push(["anim:ny_fairy_fly_sheet", { src: "./assets/events/new_year_3_6/ny_fairy_fly_sheet.png", scale: 1, offsetY: 0, flipDefault: false }]);
+  /* 3-6-1 祈願少女走路三幀 sheet＋小全身待機 */
+  out.push(["anim:ny_pray_walk_sheet", { src: "./assets/events/new_year_3_6/ny_pray_walk_sheet.png", scale: 1, offsetY: 0, flipDefault: false }]);
+  out.push(["anim:ny_pray_full_sm", { src: "./assets/events/new_year_3_6/ny_pray_full_sm.png", scale: 1, offsetY: 0, flipDefault: false }]);
+  for (const _b36 of ["pauline","abby","ariel","elly","tina","vicky","apple","xiaofei"])
+    out.push(["anim:ny_full_sm_"+_b36, { src: "./assets/events/new_year_3_6/ny_full_sm_"+_b36+".png", scale: 1, offsetY: 0, flipDefault: false }]);
+  for (const k of ["atk1","atk2","atk3","run1","run2","run3","walk1","walk2","roll1","roll2","roll3","roll4"]) add("dudu_"+k);
+  for (let f=1; f<=20; f++) for (const k of ["atk1","atk2","atk3"]) add("boss_f"+f+"_"+k);
+  for (const v of Object.values(ASSET_CONFIG.MOBS||{})) { add(v+"_anim1"); add(v+"_anim2"); }
+  for (const cfg of Object.values(ASSET_CONFIG.NPCS||{})) {
+    const m = String(cfg.src||"").match(/(npc_[a-z_]+)\.png$/);
+    if (m && m[1]!=="npc_yui_merchant_full" && m[1]!=="npc_yui_merchant_bust") { add(m[1]+"_walk1"); add(m[1]+"_walk2"); }
+  }
+  return out;
+}
+function anim31Img(name) { const k="anim:"+name; return SpriteAssets.status[k]==="ready" ? SpriteAssets.images[k]||null : null; }
+var _nySheetCache36 = {};
+function nySheetFrame36(sheetName, frameIdx) { /* 3-6 sheet 單格192x256切幀快取（canvas，drawImage 相容） */
+  const img = anim31Img(sheetName); if (!img) return null;
+  const key = sheetName + ":" + frameIdx;
+  if (!_nySheetCache36[key]) {
+    const c = document.createElement("canvas"); c.width = 192; c.height = 256;
+    c.getContext("2d").drawImage(img, frameIdx * 192, 0, 192, 256, 0, 0, 192, 256);
+    c._nyAspect36 = 192 / 256;
+    _nySheetCache36[key] = c;
+  }
+  return _nySheetCache36[key];
+}
+function nyEquipped36() { return !!(S.player && S.player.newYearQuest && S.player.newYearQuest.equipped); }
+var NY_HERO36 = ["pauline","abby","ariel","elly","tina","vicky","apple"];
+function anim31Track(e) {
+  if (!e._a31) e._a31 = { x:e.x, y:e.y, moving:false, lastMove:-9 };
+  const dx=e.x-e._a31.x, dy=e.y-e._a31.y, d=Math.hypot(dx,dy);
+  if (d>0.004) { e._a31.moving=true; e._a31.lastMove=S.time; e._a31.dx=dx; }
+  else if (S.time-e._a31.lastMove>0.12) e._a31.moving=false;
+  e._a31.x=e.x; e._a31.y=e.y;
+  return e._a31;
+}
+function anim31HeroImg(e,id,isPlayer) {
+  const base=ANIM31_HERO[charSpriteKey(id)]||ANIM31_HERO[id]; if(!base) return null;
+  const tr=anim31Track(e);
+  const atk = !(e.down) && (isPlayer ? (S.player.swing>0||S.player.state==="sonicDash"||S.player.state==="sonicWindup") : (e.swing>0||e.atkCd>0.25));
+  /* 3-6 穿新年套裝：隊長/搭檔女主跑/攻改播 ny sheet 三幀，待機用 ny_full_sm；未載入 fallback 既有幀不破圖 */
+  if (nyEquipped36() && NY_HERO36.includes(base)) {
+    if (atk) { const _fr36 = nySheetFrame36("ny_attack_"+base+"_sheet", Math.floor(S.time*10)%3); if (_fr36) return _fr36; }
+    else if (tr.moving) { const _fr36 = nySheetFrame36("ny_run_"+base+"_sheet", [0,1,2,1][Math.floor(S.time*4)%4]); if (_fr36) return _fr36; }
+    else { const _idle36 = anim31Img("ny_full_sm_"+base); if (_idle36) { _idle36._nyAspect36 = 384/576; return _idle36; } }
+  }
+  if (atk) { const f=1+Math.floor(S.time*10)%3; return anim31Img(base+"_atk"+f); }
+  if (tr.moving) { const seq=[1,2,3,2]; const f=seq[Math.floor(S.time*4)%4] /* 3-3 主角/搭檔跑幀慢兩倍 8->4fps */; return anim31Img(base+"_run"+f); }
+  return null;
+}
+function anim31MobImg(e) {
+  const tr=anim31Track(e), file=(ASSET_CONFIG.MOBS||{})[e.cfg.id]; if(!file) return null;
+  const atk = !!(e.windup||e.charge||e.swing>0);
+  if (atk) return anim31Img(file+"_anim2");
+  if (tr.moving) return anim31Img(file+"_anim"+(1+Math.floor(S.time*5)%2));
+  return anim31Img(file+"_anim"+(1+Math.floor(S.time*1.6+(e.x+e.y))%2));
+}
+function anim31BossImg(e) {
+  const tr=anim31Track(e), fl=bossSpriteFloor(e);
+  const atk = !!(e.windup||e.charge||e.swing>0||e.enraged);
+  if (atk) return anim31Img("boss_f"+fl+"_atk"+(1+Math.floor(S.time*6)%3));
+  if (tr.moving) return anim31Img("boss_f"+fl+"_atk"+([1,3][Math.floor(S.time*3)%2]));
+  return null;
+}
+
 var SpriteAssets = {
   images: {},
   status: {},
   started: false,
+  cfgs: {}, /* 3-6-1 NPC佔位修：記住每張圖 cfg，error/timeout 後 getter 可自動重試換圖 */
+  attempts: {},
+  lastTry: {},
+  /* 3-6-1 NPC佔位修（董事長桌機截圖：主城 NPC 粉/藍幾何人形）根因：舊 entries 順序
+     CHARS→BOSSES(20張約4.4MB)→NPCS→BUSTS→MOBS→anim(約250張)→PROPS(嘟嘟墊底)，
+     loadAll 一次全射 407 張約25MB、無優先級；慢網/冷快取時已有存檔快速進城，
+     NPC 圖還排在佇列後段未 ready，drawNpcProp 只能畫幾何模板（squad 粉 #E040FB、
+     gate 藍 #00E5FF、小緋粉 #ff5c7a）；error 後更永不重試、幾何佔位永久化。
+     修法：分級載入——tier0 主城 NPC/嘟嘟/主角先行（fetchPriority high，index.html
+     另有 head preload 搶在 JS 模組前），tier0 全 ready/error 或逾 8 秒才放行其餘
+     bulk（bust/mob/boss/anim，fetchPriority low），不與 NPC 搶頻寬；
+     error/timeout 由 getter 節流自動重試（見 _get361），載入完成即自動換回角色圖。
+     路徑本身無 404（assets/npcs/*.png 皆存在），不改數值/存檔。 */
   entries() {
-    const out = [];
+    const tier0 = [], tier1 = [], tier2 = [];
+    const TOWN_NPC361 = { shopItem:1, shopEquip:1, forge:1, squad:1, gate:1, npc_info:1, admin:1, xiaofeiMerchant:1, xiaofeiQuest:1, xiaofeiTeaser36:1, nyPray361:1 };
+    for (const k of Object.keys(ASSET_CONFIG.NPCS || {}))
+      (TOWN_NPC361[k] ? tier0 : tier1).push(["npc:" + k, ASSET_CONFIG.NPCS[k]]);
+    for (const k of Object.keys(ASSET_CONFIG.PROPS || {}))
+      (k === "dudu_sprite" ? tier0 : tier1).push(["prop:" + k, { src: ASSET_CONFIG.PROPS[k], scale: 1, offsetY: 0, flipDefault: false }]);
     for (const k of Object.keys(ASSET_CONFIG.CHARS)) {
       if (!heroArtEnabled106()) continue; /* 10-6 關閉態開頁不載入主角團小圖 */
-      out.push(["char:" + k, ASSET_CONFIG.CHARS[k]]);
+      tier0.push(["char:" + k, ASSET_CONFIG.CHARS[k]]);
     }
-    for (const k of Object.keys(ASSET_CONFIG.BOSSES))
-      out.push(["boss:" + k, ASSET_CONFIG.BOSSES[k]]);
-    for (const k of Object.keys(ASSET_CONFIG.NPCS || {}))
-      out.push(["npc:" + k, ASSET_CONFIG.NPCS[k]]);
     for (const k of Object.keys(ASSET_CONFIG.BUSTS || {})) {
       if (!heroArtEnabled106() && HERO_BUST_KEYS_106[k]) continue; /* 10-6 關閉態不預載主角半身，NPC 半身照常 */
-      out.push(["bust:" + k, ASSET_CONFIG.BUSTS[k]]); /* 10-5 半身預載（對話A/B槽即開即顯，失敗走fallback鏈） */
+      tier1.push(["bust:" + k, ASSET_CONFIG.BUSTS[k]]); /* 10-5 半身預載（對話A/B槽即開即顯，失敗走fallback鏈） */
     }
     for (const k of Object.keys(ASSET_CONFIG.MOBS || {}))
-      out.push(["mob:" + k, { src: "./assets/mobs/" + ASSET_CONFIG.MOBS[k] + ".webp", scale: (ASSET_CONFIG.MOB_ART_1068 && ASSET_CONFIG.MOB_ART_1068[k] && ASSET_CONFIG.MOB_ART_1068[k].scale) || 1, offsetY: 0, flipDefault: false }]); /* 10-6-8 怪物scale倍率表 */
-    for (const k of Object.keys(ASSET_CONFIG.PROPS || {}))
-      out.push(["prop:" + k, { src: ASSET_CONFIG.PROPS[k], scale: 1, offsetY: 0, flipDefault: false }]);
-    return out;
+      tier2.push(["mob:" + k, { src: "./assets/mobs/" + ASSET_CONFIG.MOBS[k] + ".webp", scale: (ASSET_CONFIG.MOB_ART_1068 && ASSET_CONFIG.MOB_ART_1068[k] && ASSET_CONFIG.MOB_ART_1068[k].scale) || 1, offsetY: 0, flipDefault: false }]); /* 10-6-8 怪物scale倍率表 */
+    for (const k of Object.keys(ASSET_CONFIG.BOSSES))
+      tier2.push(["boss:" + k, ASSET_CONFIG.BOSSES[k]]);
+    for (const e31 of anim31Entries()) tier2.push(e31); /* 3-1 動畫幀預載（bulk 最後，不擋主城 NPC） */
+    return { tier0, rest: tier1.concat(tier2) };
   },
   loadAll() {
     if (this.started)
       return false;
     this.started = true;
-    for (const [k, cfg] of this.entries())
-      this.loadOne(k, cfg);
+    const { tier0, rest } = this.entries();
+    for (const [k, cfg] of tier0)
+      this.loadOne(k, cfg, "high");
+    /* tier0 全數 ready/error（或逾 8 秒保底，避免單張卡死拖住全部）才放行 bulk */
+    const t0 = Date.now();
+    const release = () => {
+      const pending = tier0.some(([k]) => this.status[k] === "loading" || this.status[k] === "timeout");
+      if (pending && Date.now() - t0 < 8000) { setTimeout(release, 200); return; }
+      for (const [k, cfg] of rest)
+        this.loadOne(k, cfg, "low");
+    };
+    setTimeout(release, 200);
     return true;
   },
   loadHeroArt106() { /* 10-6 切回開啟：補載主角 char/bust（已 ready/loading 者 loadOne 自行跳過） */
-    for (const k of Object.keys(ASSET_CONFIG.CHARS)) this.loadOne("char:" + k, ASSET_CONFIG.CHARS[k]);
+    for (const k of Object.keys(ASSET_CONFIG.CHARS)) this.loadOne("char:" + k, ASSET_CONFIG.CHARS[k], "high");
     for (const k of Object.keys(ASSET_CONFIG.BUSTS || {}))
       if (HERO_BUST_KEYS_106[k]) this.loadOne("bust:" + k, ASSET_CONFIG.BUSTS[k]);
     return true;
   },
-  loadOne(key, cfg) {
+  loadOne(key, cfg, priority) {
     if (!cfg || !cfg.src || this.status[key] === "loading" || this.status[key] === "ready")
       return false;
+    this.cfgs[key] = cfg;
+    this.attempts[key] = (this.attempts[key] || 0) + 1;
+    this.lastTry[key] = Date.now();
     this.status[key] = "loading";
     try {
       const img = new Image;
+      try { img.fetchPriority = priority || "auto"; img.decoding = "async"; } catch (e) {}
       let settled = false;
+      /* 3-6-1：舊 timeoutMs=2000 慢網下 407 張全標 timeout（非致命，onload 仍翻 ready，
+         但狀態失真）；sprite 放寬至 12 秒，tile/landmark 不受影響 */
       const timer = setTimeout(() => {
         if (!settled && this.status[key] === "loading")
           this.status[key] = "timeout";
-      }, ASSET_CONFIG.timeoutMs);
+      }, Math.max(ASSET_CONFIG.timeoutMs || 0, 12000));
       img.onload = () => {
         settled = true;
         clearTimeout(timer);
         this.images[key] = img;
         this.status[key] = "ready";
+        this.attempts[key] = 0;
       };
       img.onerror = () => {
-        /* 10-5-4 預載失敗 cache-bust 重試一次（Pages 快取舊 404/混版），再失敗才標 error */
+        /* 10-5-4 預載失敗 cache-bust 重試一次（Pages 快取舊 404/混版），再失敗才標 error；
+           3-6-1：error 不再永久——_get361 會節流再重試（attempts>1 時換 r 值避舊快取） */
         if (!img.getAttribute("data-retry1054")) {
           img.setAttribute("data-retry1054", "1");
-          img.src = String(cfg.src).split("?")[0] + "?v=step8-1230&r=1";
+          img.src = String(cfg.src).split("?")[0] + "?v=step8-1230&r=" + this.attempts[key];
           return;
         }
         settled = true;
         clearTimeout(timer);
         delete this.images[key];
         this.status[key] = "error";
+        this.lastTry[key] = Date.now();
       };
-      img.src = cfg.src;
+      /* 重試（attempts>1）直接帶 cache-bust，避開瀏覽器記住的失敗/舊 404 */
+      img.src = this.attempts[key] > 1 ? String(cfg.src).split("?")[0] + "?v=step8-1230&r=" + this.attempts[key] : cfg.src;
     } catch (e) {
       this.status[key] = "error";
+      this.lastTry[key] = Date.now();
     }
     return true;
   },
+  _get361(key) { /* 3-6-1：ready 回圖；error 隔 4 秒、timeout（原圖可能仍在飛）隔 45 秒自動重試，幾何佔位不再永久 */
+    if (this.status[key] === "ready")
+      return this.images[key] || null;
+    const st = this.status[key];
+    if ((st === "error" || st === "timeout") && this.cfgs[key]) {
+      const wait = st === "error" ? Math.min(30000, 4000 * Math.max(1, this.attempts[key] || 1)) : 45000;
+      if (Date.now() - (this.lastTry[key] || 0) >= wait)
+        this.loadOne(key, this.cfgs[key], "high");
+    }
+    return null;
+  },
   getChar(id) {
-    const k = "char:" + charSpriteKey(id);
-    return this.status[k] === "ready" ? this.images[k] || null : null;
+    return this._get361("char:" + charSpriteKey(id));
   },
   getBoss(e) {
-    const k = "boss:" + bossSpriteFloor(e);
-    return this.status[k] === "ready" ? this.images[k] || null : null;
+    return this._get361("boss:" + bossSpriteFloor(e));
   },
   getNpc(kind) {
-    const k = "npc:" + kind;
-    return this.status[k] === "ready" ? this.images[k] || null : null;
+    return this._get361("npc:" + kind);
   },
   getBust(key) {
-    const k = "bust:" + key;
-    return this.status[k] === "ready" ? this.images[k] || null : null;
+    return this._get361("bust:" + key);
   },
   getMob(id) {
-    const k = "mob:" + id;
-    return this.status[k] === "ready" ? this.images[k] || null : null;
+    return this._get361("mob:" + id);
   },
   getProp(kind) {
-    const k = "prop:" + kind;
-    return this.status[k] === "ready" ? this.images[k] || null : null;
+    return this._get361("prop:" + kind);
   },
   reset() {
     this.images = {};
     this.status = {};
+    this.cfgs = {};
+    this.attempts = {};
+    this.lastTry = {};
     this.started = false;
   }
 };
@@ -1210,9 +1406,10 @@ function drawHero(e, id, r, isPlayer, cx, cy) {
   const down = e.down || isPlayer && S.player.dead;
   const st0 = CHAR_STYLE[id] || CHAR_STYLE.NOVICE;
   const st = down ? { cape: "#4a4a52", body: "#6a6a72", trim: "#9a9aa2", weapon: "#8a8a92", kind: st0.kind } : isPlayer && CAPE_COLORS[S.player.capeColor] ? Object.assign({}, st0, { cape: CAPE_COLORS[S.player.capeColor].hex }) : st0, flash = e.flash > 0;
-  const _scfg = charSpriteConfig(id), _simg = heroArtEnabled106() ? SpriteAssets.getChar(id) : null; /* 10-6 關閉走下方 CHAR_STYLE 幾何繪製 */
+  const _scfg = charSpriteConfig(id), _simg = heroArtEnabled106() ? (anim31HeroImg(e,id,isPlayer) || SpriteAssets.getChar(id)) : null; /* 3-1 三幀 */ /* 10-6 關閉走下方 CHAR_STYLE 幾何繪製 */
   if (_simg && _scfg) {
     const _down = e.down || isPlayer && S.player.dead, _bob = _down ? 0 : Math.sin(S.time * 9 + (e.x + e.y) * 2) * 1.6, _rect = spriteDrawRect(e, _scfg, r, cx, cy - (e.z || 0) * 40 + _bob, "char");
+    if (_simg._nyAspect36) { _rect.w = _rect.h * _simg._nyAspect36; _rect.x = cx - _rect.w / 2; } /* 3-6 sheet/full_sm 非方形，避免壓扁 */
     ctx.save();
     if (_down)
       ctx.globalAlpha = 0.65;
@@ -1301,7 +1498,7 @@ function drawHero(e, id, r, isPlayer, cx, cy) {
 function drawMonsterArt(e, r, cx, cy) {
   const id = e.cfg.id, flash = e.flash > 0, F = (c) => flash ? "#fff" : c, bob = Math.sin(S.time * 8 + e.x * 3 + e.y) * 2;
   if (!e.isBoss && (ASSET_CONFIG.MOBS || {})[id]) {
-    const _mi = SpriteAssets.getMob(id);
+    const _mi = anim31MobImg(e) || SpriteAssets.getMob(id); /* 3-1 野怪二幀 */
     if (_mi) {
       const _cfg = { scale: (ASSET_CONFIG.MOB_ART_1068 && ASSET_CONFIG.MOB_ART_1068[id] && ASSET_CONFIG.MOB_ART_1068[id].scale) || 1, offsetY: 0, flipDefault: false }, _rect = spriteDrawRect(e, _cfg, r, cx, cy - (e.z || 0) * 40 + bob * 0.5, "mob"); /* 10-6-8 */
       drawSpriteImage(_mi, _rect, flash);
@@ -1336,7 +1533,7 @@ function drawMonsterArt(e, r, cx, cy) {
     }
   }
   if (e.isBoss) {
-    const _bcfg = bossSpriteConfig(e), _bimg = SpriteAssets.getBoss(e);
+    const _bcfg = bossSpriteConfig(e), _bimg = anim31BossImg(e) || SpriteAssets.getBoss(e); /* 3-1 魔王三幀 */
     if (_bimg && _bcfg) {
       const _rect = spriteDrawRect(e, _bcfg, r, cx, cy - (e.z || 0) * 40, "boss");
       if (e.enraged) {
@@ -1801,21 +1998,53 @@ function npcSpriteFor(p) {
 }
 function npcDrawRect(p, cfg, cx, cy) {
   const w = 68 * (cfg && cfg.scale || 1), h = w, anchorY = cy + (cfg && cfg.offsetY || 0);
-  return { x: cx - w / 2, y: anchorY - h, w, h, anchorX: cx, anchorY, flip: !!(cfg && cfg.flipDefault) };
+  return { x: cx - w / 2, y: anchorY - h, w, h, anchorX: cx, anchorY, flip: (p._w31 && p._w31.faceX<0) ? !(cfg && cfg.flipDefault) : !!(cfg && cfg.flipDefault) }; /* 3-1 NPC朝向 */
 }
 function drawNpcProp(p) {
   const s = worldToScreen(p.x, p.y), cx = s.x + S.W / 2 + S.cam.x, cy = s.y + S.H / 2 + S.cam.y;
   const sp = npcSpriteFor(p);
   if (sp && sp.img && sp.cfg) {
+    /* 3-1 NPC二幀走路 */
+    if (p._w31 && p._w31.moving) { /* 3-2 走動幀：一般NPC二幀、女主/劇情NPC用主角跑幀序列 1-2-3-2 */
+      const _m31 = String(sp.cfg.src||"").match(/(npc_[a-z_]+)\.png$/);
+      let _wi31 = _m31 ? anim31Img(_m31[1]+"_walk"+(1+Math.floor(S.time*3+ /* 3-3 NPC走幀慢兩倍 6->3fps */(p._w31.hx+p._w31.hy))%2)) : null;
+      if (!_wi31 && sp.charId) { const _b32 = ANIM31_HERO[charSpriteKey(sp.charId)] || ANIM31_HERO[sp.charId]; if (_b32) _wi31 = anim31Img(_b32+"_run"+[1,2,3,2][Math.floor(S.time*3)%4] /* 3-3 NPC女主跑幀慢兩倍 */); }
+      if (_wi31) sp.img = _wi31;
+    }
     const rect = npcDrawRect(p, sp.cfg, cx, cy);
     ctx.fillStyle = "rgba(0,0,0,.35)";
     ctx.beginPath();
     ctx.ellipse(cx, cy, 17, 8.5, 0, 0, 7);
     ctx.fill();
-    const bob = p.kind === "npc_info" ? 0 : Math.sin(S.time * 2.4 + (p.x + p.y) * 1.7) * 1.2;
+    const _xf35 = p.kind === "xiaofeiMerchant" || p.kind === "xiaofeiQuest" || p.kind === "xiaofeiTeaser36"; /* 3-5/3-6 小緋：浮空＋fly sheet 扇翼 */
+    if (_xf35) { const _fly36 = nySheetFrame36("ny_fairy_fly_sheet", Math.floor(S.time*6)%3); if (_fly36) sp.img = _fly36; }
+    if (p.kind === "nyPray361") { /* 3-6-1 祈願少女：巡邏走路三幀(0-1-2-1,4fps)＋左右翻面(rect.flip)，停頓待機小全身 */
+      if (p._w31 && p._w31.moving) { const _wk361 = nySheetFrame36("ny_pray_walk_sheet", [0,1,2,1][Math.floor(S.time*4)%4]); if (_wk361) sp.img = _wk361; }
+      else { const _idle361 = anim31Img("ny_pray_full_sm"); if (_idle361) { _idle361._nyAspect36 = 384/576; sp.img = _idle361; } else if (sp.img) sp.img._nyAspect36 = 384/576; }
+    }
+    const bob = p.kind === "npc_info" ? 0 : _xf35 ? Math.sin(S.time * 3.2 + (p.x + p.y)) * 3.5 - 3 : Math.sin(S.time * 2.4 + (p.x + p.y) * 1.7) * 1.2;
     rect.y += bob;
     rect.anchorY += bob;
-    drawSpriteImage(sp.img, rect, false);
+    if (sp.img && sp.img._nyAspect36) { rect.w = rect.h * sp.img._nyAspect36; rect.x = cx - rect.w / 2; } /* 3-6 fly sheet 長寬比 */
+    if (_xf35) {
+      const _flap35 = Math.sin(S.time * 14) * 0.55; /* 翅膀扇動：半透明粉翼橢圓開合 */
+      ctx.save();
+      ctx.globalAlpha = 0.4;
+      ctx.fillStyle = "#ffc7dd";
+      for (const _sg35 of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(cx + _sg35 * 24, rect.y + 30, 20, 8 + Math.abs(_flap35) * 10, _sg35 * (0.5 + _flap35 * 0.4), 0, 7);
+        ctx.fill();
+      }
+      ctx.restore();
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(Math.sin(S.time * 3.2 + (p.x + p.y)) * 0.055); /* 滑動傾斜 */
+      ctx.translate(-cx + Math.sin(S.time * 1.6 + (p.x + p.y)) * 2.5, -cy);
+      drawSpriteImage(sp.img, rect, false);
+      ctx.restore();
+    } else
+      drawSpriteImage(sp.img, rect, false);
     drawSpriteBaseline(rect);
     if (p.label) drawLabel(p.label, cx, rect.y - 8, "#ffffff", 12); /* 10-4-6 A2：高對比名牌 Pill */
     return { mode: "image", source: sp.source, rect };
@@ -4839,19 +5068,26 @@ function draw() {
       ctx.save();
       ctx.fillStyle = "rgba(0,0,0,.3)";
       ctx.beginPath(); ctx.ellipse(_c220.x, _c220.y, 20, 8, 0, 0, 7); ctx.fill();
-      const _img220 = SpriteAssets.getProp("dudu_sprite");
+      /* 3-2 翻滾修幀：roll1 為伸展起始幀與蜷曲幀重心差過大造成跳動，改蜷曲幀 2-3-4-3 往返＋重心對齊＋連續搖滾旋轉/壓縮，節奏連貫 */
+      const _rollSeq32 = [2,3,4,3], _rollIdx32 = _rollSeq32[Math.floor(S.time*6)%4];
+      const _cent32 = { roll2:[3.0,10.1], roll3:[-0.5,10.3], roll4:[1.0,12.4], walk1:[-2.4,7.9], walk2:[-0.3,8.8] }; /* DV3複驗修正 x 符號 */ /* 依資產 alpha 重心量測換算 52px 偏移 */
+      const _frameKey32 = _d220.rolling31 ? "roll"+_rollIdx32 : _d220.moving ? "walk"+(1+Math.floor(S.time*6)%2) : null;
+      const _img220 = (_frameKey32 ? anim31Img("dudu_"+_frameKey32) : null) || SpriteAssets.getProp("dudu_sprite");
       if (_img220) {
+        const _off32 = _cent32[_frameKey32] || [0,0];
         ctx.save();
-        if (Math.cos(_d220.face) < 0) { ctx.translate(_c220.x * 2, 0); ctx.scale(-1, 1); }
-        ctx.drawImage(_img220, _c220.x - 26, _c220.y - 52 - _bob220, 52, 52);
+        ctx.translate(_c220.x, _c220.y - 26 - _bob220);
+        if (Math.cos(_d220.face) < 0) ctx.scale(-1, 1);
+        ctx.translate(_off32[0], _off32[1]); /* DV3：偏移在 flip 內，左右朝向一致 */
+        if (_d220.rolling31) { ctx.rotate(Math.sin(S.time*6)*0.22); const _sq32 = 1 + Math.sin(S.time*12)*0.05; ctx.scale(_sq32, 2-_sq32 > 1.05 ? 0.95 : 1/Math.sqrt(_sq32)); }
+        ctx.drawImage(_img220, -26, -26, 52, 52);
         ctx.restore();
-      }
-      drawLabel("嘟嘟（點我）", _c220.x, _c220.y - 60 - _bob220, "#ffd8ec", 12);
+      } /* 3-2 標籤改最上層繪製（見 drawables 後 overlay），被柱遮住也看得到 */
       ctx.restore();
     } });
   if (S.partner)
     drawables.push({ seg: "entities", d: S.partner.x + S.partner.y, fn: () => drawEntity(S.partner, S.partner.down ? "#888" : CHARACTER_ROSTER[S.partner.id].color, 15, CHARACTER_ROSTER[S.partner.id].name + (S.partner.down ? "（力竭）" : " 搭檔"), false) });
-  drawables.push({ seg: "entities", d: S.player.x + S.player.y, fn: () => drawEntity(S.player, S.player.dead ? "#7bc4ff" : "#2e2e3e", 16, "Lv" + S.player.level + " 你", true) });
+  drawables.push({ seg: "entities", d: S.player.x + S.player.y, fn: () => drawEntity(S.player, S.player.dead ? "#7bc4ff" : "#2e2e3e", 16, "Lv" + S.player.level + " " + (S.player.name || S.player.playerName || "轉生者") /* 3-4 頭頂同步玩家名稱 */, true) });
   for (const tr of S.sprintTrail) {
     const s = worldToScreen(tr.x, tr.y);
     ctx.save();
@@ -4894,6 +5130,56 @@ function draw() {
   }
   _lap107("decor"); /* drawable 建構/排序計入 decor */
   drawables.filter((o) => o.x == null || shouldDrawObject(o.x, o.y) && inCullView(o.x, o.y)).sort((a, b) => a.d - b.d).forEach((o) => { o.fn(); _lap107(o.seg || "decor"); });
+  if (S.player.scene === "TOWN" && S.dudu220) { /* 3-2 嘟嘟防遮擋：最上層半透明輪廓＋脈動圈＋標籤置頂，柱後也看得到 */
+    const _d32 = S.dudu220, _c32 = scr(_d32.x, _d32.y), _im32 = SpriteAssets.getProp("dudu_sprite");
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,150,200," + (0.55 + 0.35*Math.sin(S.time*4)) + ")"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(_c32.x, _c32.y, 22 + Math.sin(S.time*4)*2, 9, 0, 0, 7); ctx.stroke();
+    if (_im32) { ctx.globalAlpha = 0.32; ctx.drawImage(_im32, _c32.x - 26, _c32.y - 52, 52, 52); ctx.globalAlpha = 1; }
+    drawLabel("嘟嘟（點我）", _c32.x, _c32.y - 62, "#ffd8ec", 12);
+    ctx.restore();
+  }
+  /* 3-6-1 小緋引導標記熱修（根因：3-6 標記只在未買卡時畫，已買卡存檔出視野完全無箭頭；
+     且駐點貼柱被遮，見 gameplay 駐點註解）。邏輯：
+     - 未買卡：F1 主城商人小緋在視野內必顯示金圈+跳動▼+「小緋・新年邀請卡」，出視野必顯示邊緣箭頭。
+     - 已買卡：在 F1 主城時商人本人（占卜/任務 NPC）出視野必顯示邊緣箭頭，視野內不畫金圈避免遮擋。
+     - 盲找收斂（小修正）：stage1~5 尋訪身影（xiaofeiQuest）永不作為箭頭/標記目標——規格只講層不講地點，
+       同場景出視野也不得指向身影洩漏位置；箭頭目標恆為 F1 主城商人本人，非 F1 主城即無箭頭。
+     - 視野內判定留 72px 邊距，標記文字不被螢幕邊/HUD 裁掉；箭頭夾在安全區內。無 shadowBlur。 */
+  if (S.player && S.map && S.map.props) {
+    const _q361 = S.player.newYearQuest || {};
+    const _tgt361 = (S.player.scene === "TOWN" && S.player.floor === 1) ? S.map.props.find((p) => p.kind === "xiaofeiMerchant") : null;
+    if (_tgt361) {
+      const _c361 = scr(_tgt361.x, _tgt361.y);
+      const _in361 = _c361.x > 72 && _c361.x < S.W - 72 && _c361.y > 110 && _c361.y < S.H - 90;
+      ctx.save();
+      if (_in361 && !_q361.card) {
+        ctx.strokeStyle = "rgba(255,215,106," + (0.6 + 0.35 * Math.sin(S.time * 4)) + ")"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(_c361.x, _c361.y, 30 + Math.sin(S.time * 4) * 3, 14, 0, 0, 7); ctx.stroke();
+        const _bob361 = Math.sin(S.time * 5) * 6;
+        ctx.fillStyle = "rgba(40,24,8,.72)"; /* 3-6-1 標記底襯：不被嘟嘟/NPC 名牌疊字吃掉 */
+        ctx.beginPath(); ctx.roundRect(_c361.x - 62, _c361.y - 152 + _bob361, 124, 46, 10); ctx.fill();
+        ctx.strokeStyle = "rgba(255,215,106,.9)"; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = "#ffd76a"; ctx.font = "bold 22px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("▼", _c361.x, _c361.y - 110 + _bob361);
+        ctx.font = "bold 13px sans-serif"; ctx.fillStyle = "#ffe9a8";
+        ctx.fillText("小緋・新年邀請卡", _c361.x, _c361.y - 134 + _bob361);
+      } else if (!_in361) {
+        let _ax361 = clamp(_c361.x, 44, S.W - 44), _ay361 = clamp(_c361.y, 96, S.H - 110);
+        if (_ax361 > S.W - 110 && _ay361 > 430 && _ay361 < 650) _ax361 = S.W - 110; /* 避右側快捷列 HUD */
+        if (_ax361 > 230 && _ay361 > 600) _ay361 = 600; /* 避右下菱形技能群 */
+        if (_ax361 < 150 && _ay361 > 620) _ay361 = 620; /* 避左下搖桿 */
+        const _ang361 = Math.atan2(_c361.y - S.H / 2, _c361.x - S.W / 2);
+        ctx.translate(_ax361, _ay361); ctx.rotate(_ang361);
+        ctx.fillStyle = "#ffd76a";
+        ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(-8, -13); ctx.lineTo(-8, 13); ctx.closePath(); ctx.fill();
+        ctx.rotate(-_ang361);
+        ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#ffe9a8";
+        ctx.fillText("小緋", 0, -20);
+      }
+      ctx.restore(); ctx.textAlign = "left";
+    }
+  }
   if (fogActive()) {
     ctx.save();
     const _vb2 = visibleTileBounds();
@@ -5411,4 +5697,4 @@ function initEngine() {
   });
 }
 
-export { S, HERO_ART_KEY_106, HERO_ART_106, heroArtEnabled106, isHeroArtId106, setHeroArt106, PERF107, setPerfFlag107, drawSkillVfx, isWaterCell, walkable, canvas, ctx, resize, AssetLoader, TileAssets, LandmarkAssets, landmarkDrawSize, landmarkBehindAlpha, drawLandmark, TILE_DRAW, drawFloorTile, drawPillar, worldToScreen, screenToWorld, mulberry, clamp, dist, angDiff, keys, mouse, checksum, SAVE_CRC_SALT_1036, _crcTable1036, canonicalSaveString, crc32Hex, saveCrc32, SAVE_KEYS_1032, sanitizeSaveText, buildSaveData, _saveEnvelopeMeta, snapshotKnownSaveAt, noteSaveConflict, saveConflictCheck, save, exportSaveData, parseSaveBackup, importSaveData, downloadSaveBackup, load, isWall, moveEntity, mouseWorld, hasLOS, joyVec, drawTile, poly, circ, ell, line, drawWeaponShape, CHAR_SPRITE_ALIAS, charSpriteKey, charSpriteConfig, bossSpriteFloor, bossSpriteConfig, SpriteAssets, spriteFlip, spriteDrawRect, drawSpriteImage, drawSpriteBaseline, drawHero, drawMonsterArt, drawEntity, NPC_PROP_SPRITE, npcSpriteFor, npcDrawRect, drawNpcProp, DROP_PARTICLE_MAX, dropStyleOf, _dropIconCache, dropIconImage, drawGroundDrop, EXIT_PARTICLE_MAX, drawExitPortal, hpColor, drawCentralPortal, fogActive, CULL_MARGIN_PX, VIEWPORT_LOCK, visibleTileBounds, screenPos, inCullView, isExploredTile, shouldDrawObject, floorTheme, weatherKind, weatherCap, updateWeatherParticles, drawWeatherParticles, drawThemeTileDetail, drawGear, hash2, sceneZoneAt, trapPhaseAt, scr, labelBandAlpha1044, labelOnScreen1017, queueTopLabel1044, drawTopLabels1044, drawEdgeFill1046R, drawDungeonLight1046, NPC_TEMPLATE_1046, drawNpcTemplate1046, drawLabel, OCCLUSION_1041, occlusionAlpha1041, drawTownRiver1041, drawRadialTown1065, drawFieldTerrain1065, drawDecor, drawDummy, drawObstacle104, drawDungeonEntrance, drawReturnCircle, drawExitStairs, drawTreasureChest, drawBossGate, draw, SOUND_SETTING_KEY, _soundSettingLoad, SoundSynth, unlockAudio, peekSave, clearAllSaves, initEngine };
+export { S, HERO_ART_KEY_106, HERO_ART_106, heroArtEnabled106, isHeroArtId106, setHeroArt106, PERF107, setPerfFlag107, drawSkillVfx, isWaterCell, walkable, canvas, ctx, resize, AssetLoader, TileAssets, LandmarkAssets, landmarkDrawSize, landmarkBehindAlpha, drawLandmark, TILE_DRAW, drawFloorTile, drawPillar, worldToScreen, screenToWorld, mulberry, clamp, dist, angDiff, keys, mouse, checksum, SAVE_CRC_SALT_1036, _crcTable1036, canonicalSaveString, crc32Hex, saveCrc32, SAVE_KEYS_1032, sanitizeSaveText, buildSaveData, _saveEnvelopeMeta, snapshotKnownSaveAt, noteSaveConflict, saveConflictCheck, save, exportSaveData, parseSaveBackup, importSaveData, downloadSaveBackup, load, isWall, moveEntity, mouseWorld, hasLOS, joyVec, drawTile, poly, circ, ell, line, drawWeaponShape, CHAR_SPRITE_ALIAS, charSpriteKey, charSpriteConfig, bossSpriteFloor, bossSpriteConfig, SpriteAssets, spriteFlip, spriteDrawRect, drawSpriteImage, drawSpriteBaseline, drawHero, drawMonsterArt, drawEntity, NPC_PROP_SPRITE, npcSpriteFor, npcDrawRect, drawNpcProp, DROP_PARTICLE_MAX, dropStyleOf, _dropIconCache, dropIconImage, drawGroundDrop, EXIT_PARTICLE_MAX, drawExitPortal, hpColor, drawCentralPortal, fogActive, CULL_MARGIN_PX, VIEWPORT_LOCK, visibleTileBounds, screenPos, inCullView, isExploredTile, shouldDrawObject, floorTheme, weatherKind, weatherCap, updateWeatherParticles, drawWeatherParticles, drawThemeTileDetail, drawGear, hash2, sceneZoneAt, trapPhaseAt, scr, labelBandAlpha1044, labelOnScreen1017, queueTopLabel1044, drawTopLabels1044, drawEdgeFill1046R, drawDungeonLight1046, NPC_TEMPLATE_1046, drawNpcTemplate1046, drawLabel, OCCLUSION_1041, occlusionAlpha1041, drawTownRiver1041, drawRadialTown1065, drawFieldTerrain1065, drawDecor, drawDummy, drawObstacle104, drawDungeonEntrance, drawReturnCircle, drawExitStairs, drawTreasureChest, drawBossGate, draw, SOUND_SETTING_KEY, _soundSettingLoad, SoundSynth, unlockAudio, peekSave, clearAllSaves, initEngine, migrateSave, anim31Img, ANIM31_HERO };
