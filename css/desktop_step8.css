@@ -2,7 +2,7 @@
    僅 body.desktopStep8 生效；手機版面不動。低耗能：無動畫、無 shadowBlur、無 backdrop 大面積模糊。 */
 #desktopHintStep8{display:none}
 body.desktopStep8 #touch{display:none!important}              /* 手機搖桿＋圓鈕隱藏 */
-body.desktopStep8 #joySide1010{display:none!important}         /* 疾跑/閃避圓鈕隱藏（Shift/F 取代） */
+body.desktopStep8 #joySide1010{display:flex!important;z-index:16} /* 3-6-7 疾跑/閃躲桌機常駐顯示可點(董事長追加,Shift/F並存) */
 body.desktopStep8 #kbdFab{display:none!important}              /* 觸控切換鈕桌機不需要 */
 body.desktopStep8 #combat{transform:scale(.72);transform-origin:bottom right;opacity:.55}
 body.desktopStep8 #combat:hover{opacity:1}                     /* 菱形收斂：縮小半透明，hover 全顯 */

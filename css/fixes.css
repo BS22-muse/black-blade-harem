@@ -1403,3 +1403,195 @@ body.enterGate1044 #guildBadge31{display:inline-flex;align-items:center;gap:4px;
 #nyMemorial36{position:fixed;inset:0;z-index:9999;background:rgba(8,6,16,.94);display:flex;align-items:center;justify-content:center}
 #nyMemorial36 img{max-width:100vw;max-height:100vh;object-fit:contain}
 #nyMemorialClose36{position:absolute;top:14px;right:14px;padding:10px 18px;border-radius:999px;border:2px solid #ffd76a;background:#5a1f2a;color:#ffe9a8;font-size:16px;cursor:pointer}
+
+/* ===== 3-6-2 NPC聊天白底＋高度自適應（權威層，載入最後）=====
+   董事長截圖:小緋/白鳥奏對話暗底深字看不清、面板過高需滾輪且可能跑出視窗。
+   修法:所有NPC對話面板(VN hub/chat/dispatch、小緋/祈願 yuiDlg、一般NPC
+   storyModal/npcHead)改下拉選單樣板白底——實心近白 #f7f5ef(非半透明,
+   不受遮罩/場景明暗影響)+深色字,標題/內文/按鈕 WCAG 對比皆 >=4.5
+   (標題#26221c 對 #f7f5ef 約14.6、內文#33302a 約12.4、按鈕#26221c 對
+   #fffdf8 約15.2);立繪圖保留,僅立繪框底改淺米色。
+   高度:max-height 以 dvh 鎖在視窗內(100dvh-24px),立繪高隨 dvh 收縮
+   (桌機 min(260px,34dvh)、手機 min(168px,25dvh))、間距/字級/按鈕高
+   同步收斂,桌機1280x800與手機390x844內容免滾輪;極端長文僅面板
+   內容區 overflow-y:auto,不跑出視窗。bossClear 結算維持原深色。 */
+#panel:not(:has(.bossClear1065)){
+ background:#f7f5ef!important;color:#26221c!important;
+ border:1px solid #cfc6b4!important;border-radius:14px!important;
+ box-shadow:0 12px 36px rgba(40,32,16,.38),inset 0 1px 0 #fff!important}
+#panel:not(:has(.bossClear1065)) h2,#panel:not(:has(.bossClear1065)) h3{color:#26221c!important}
+#panel:not(:has(.bossClear1065)) p,#panel:not(:has(.bossClear1065)) li,
+#panel:not(:has(.bossClear1065)) td,#panel:not(:has(.bossClear1065)) th,
+#panel:not(:has(.bossClear1065)) label,#panel:not(:has(.bossClear1065)) small{color:#33302a!important}
+#panel:not(:has(.bossClear1065)) button{
+ background:#fffdf8!important;color:#26221c!important;
+ border:1px solid #b8ab90!important;border-radius:10px!important;box-shadow:none!important}
+#panel:not(:has(.bossClear1065)) button:hover{background:#f3ead8!important;color:#26221c!important}
+#panel:not(:has(.bossClear1065)) button:active{background:#eadfc8!important;color:#26221c!important}
+#panel:not(:has(.bossClear1065)) button:focus-visible{outline:2px solid #b8860b!important;outline-offset:-2px}
+#panel:not(:has(.bossClear1065)) button:disabled{background:#efe9dc!important;color:#6f675a!important;opacity:.75!important}
+#panel button.vnGoldBtn{background:#fdf3dd!important;border-color:#d9b96a!important;color:#5c430a!important}
+#panel button.vnGoldBtn:hover{background:#f7e7bd!important;color:#5c430a!important}
+#panel button[data-close]{background:#f7f5ef!important;box-shadow:0 -6px 14px rgba(247,245,239,.95)!important}
+/* VN 對話(白鳥奏/星野栞/接待/一般NPC hub+chat+dispatch) */
+.vnStage .vnTitle{color:#26221c!important;margin:0!important;font-size:21px;line-height:1.3}
+.vnBottom,.vnCommission,.vnDispatch{background:#fffdf8!important;color:#2b2822!important;
+ border:1px solid #cfc6b4!important;border-radius:12px!important}
+.vnLine,.vnCommTitle{color:#2b2822!important}
+.vnBottom *,.vnCommission *{color:#2b2822!important}
+.dlgNameBadge,.vnNameCapsule105{background:#fffdf8!important;color:#26221c!important;
+ border:1px solid #b89b5e!important;box-shadow:0 2px 8px rgba(40,32,16,.22)!important}
+.vnBustBox105{background:#efe9dc!important;border:1px solid #cfc6b4!important}
+.vnFigure105.vnActive .vnBustBox105{border-color:#d9a441!important;box-shadow:0 0 0 2px rgba(217,164,65,.55)!important}
+.npcHead{background:#fffdf8!important;border:1px solid #cfc6b4!important;color:#26221c!important}
+.npcHeadName{color:#26221c!important}.npcHeadLine{color:#454138!important}
+.storyModal.warnFrame{background:#fdf6f6!important;color:#33302a!important}
+#storyBtns{background:#f7f5ef!important;border-top:1px solid #cfc6b4!important}
+#storyBtns button:hover,#storyBtns button:focus-visible,.vnChatBtns button:hover,.vnChatBtns button:focus-visible{
+ background:linear-gradient(180deg,#2b8fe8,#1668c4)!important;color:#fff!important;border-color:#0f56a8!important}
+/* 小緋/祈願少女 yuiDlg:占卜卡原暗紅底改淺金底深字 */
+.yuiDlg35 .yuiTxt35,.yuiDlg35 p{color:#33302a!important}
+.nyFortune36{background:#fdf3dd!important;border:1px solid #d9b96a!important;color:#4a3410!important}
+.nyFortune36 *{color:#4a3410!important}
+/* 高度自適應:面板鎖視窗內、立繪/間距/字級隨 dvh 收縮免滾輪 */
+#panel:has(.vnStage),#panel:has(.yuiDlg35),#panel:has(.storyModal){
+ max-height:calc(100dvh - 24px)!important;box-sizing:border-box!important;
+ overflow-y:auto!important;overflow-x:hidden!important;padding:14px 18px!important}
+#panel:has(.vnStage) .vnStage{gap:4px!important}
+#panel:has(.vnStage) .vnTop{min-height:0!important;padding:2px 2% 0!important;gap:10px!important}
+#panel:has(.vnStage) .vnBustBox105{height:min(260px,34dvh)!important;max-height:min(260px,34dvh)!important;width:auto!important;aspect-ratio:5/6}
+#panel:has(.vnStage) .vnBottom{min-height:0!important;padding:10px 14px!important}
+#panel:has(.vnStage) .vnLine{font-size:15px!important;line-height:1.55!important}
+#panel:has(.vnStage) .vnHubBtns105{gap:8px!important}
+#panel button.vnHubBtn{min-height:48px!important;font-size:15.5px!important}
+#panel:has(.yuiDlg35) .yuiDlg35{gap:12px!important}
+#panel:has(.yuiDlg35) .yuiDlg35 img{width:min(168px,34vw)!important;max-height:min(300px,40dvh)!important;object-fit:contain}
+#panel:has(.yuiDlg35) p{line-height:1.6!important;margin:6px 0!important}
+#panel:has(.yuiDlg35) button{min-height:46px!important;margin:6px 0!important}
+@media(max-width:560px) and (orientation:portrait){
+ #panel:has(.vnStage),#panel:has(.yuiDlg35),#panel:has(.storyModal){padding:12px!important}
+ #panel:has(.vnStage) .vnTitle{font-size:18px!important}
+ #panel:has(.vnStage) .vnBustBox105{height:min(168px,25dvh)!important;max-height:min(168px,25dvh)!important}
+ #panel:has(.vnStage) .vnBottom{padding:8px 10px!important}
+ #panel:has(.vnStage) .vnLine{font-size:14px!important;line-height:1.5!important}
+ #panel button.vnHubBtn{min-height:46px!important;font-size:14px!important}
+ #panel:has(.yuiDlg35) .yuiDlg35 img{width:min(118px,32vw)!important;max-height:min(220px,30dvh)!important}
+ #panel:has(.yuiDlg35) p{font-size:14px!important;line-height:1.55!important}
+}
+@media(max-height:560px) and (orientation:landscape){
+ #panel:has(.vnStage) .vnBustBox105{height:min(150px,32dvh)!important;max-height:min(150px,32dvh)!important}
+ #panel:has(.yuiDlg35) .yuiDlg35 img{max-height:44dvh!important}
+ #panel:has(.vnStage) .vnLine{font-size:13.5px!important;line-height:1.45!important}
+}
+
+/* ===== 3-6-5 對話左右立繪＋說話者搖動＋進村黑影殘留清除 =====
+   塔主/NPC 左、男主右;說話者 0.5s 輕搖彈跳(幅度<=5px/1.2deg),換句重渲染
+   即重新觸發;非說話者微暗(brightness .68~.72),旁白/系統句兩邊靜止微暗。
+   塔主斗篷剪影常駐調暗(brightness .58,仍可辨),非說話時再暗(.4)。
+   進村:obTitle 標題不再殘留城鎮畫面、onboard 暗罩 .42->.22 且強制
+   filter/animation none,杜絕開場黑幕/光束殘影遮擋右上城鎮。 */
+@keyframes dlgTalk365{0%{transform:translateY(0) rotate(0)}25%{transform:translateY(-5px) rotate(-1.2deg)}55%{transform:translateY(1px) rotate(1deg)}80%{transform:translateY(-3px) rotate(-.5deg)}100%{transform:translateY(0) rotate(0)}}
+.dlgTalk365{animation:dlgTalk365 .5s ease-in-out 1;transform-origin:50% 100%}
+.dlgDuo365{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:10px 18px 2px;background:linear-gradient(180deg,#f4f6fa,#e9ebef)}
+.dlgSide365{margin:0;display:flex;flex-direction:column;align-items:center;gap:2px;flex:0 1 auto;min-width:0}
+.dlgSide365 img,.dlgSide365 svg{height:min(168px,26dvh);width:auto;max-width:36vw;object-fit:contain;object-position:bottom center;display:block}
+.dlgSide365 figcaption{font-size:12px;font-weight:700;color:#454138;background:#fffdf8;border:1px solid #cfc6b4;border-radius:999px;padding:1px 10px;max-width:38vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlgTower365 svg{filter:brightness(.58) saturate(.75) drop-shadow(0 8px 14px rgba(0,0,0,.45))}
+.dlgDim365{opacity:.85}
+.dlgDim365 img{filter:brightness(.68) saturate(.85)}
+.dlgTower365.dlgDim365 svg{filter:brightness(.4) saturate(.65) drop-shadow(0 8px 14px rgba(0,0,0,.45))}
+/* VN hub/chat/storyModal:NPC左(既有A槽)/男主右(既有B槽),active搖動、dim微暗 */
+#panel .vnFigure105.vnActive .vnBustBox105{animation:dlgTalk365 .5s ease-in-out 1;transform-origin:50% 100%}
+#panel .vnFigure105.vnDim .vnBustImg105.vnImgOk105,#panel .vnFigure105.vnDim .vnSmallImg105.vnImgOk105{opacity:.85;filter:var(--charTint,brightness(1)) brightness(.7) saturate(.85) drop-shadow(0 8px 16px rgba(0,0,0,.5))}
+#panel .vnFigure105.vnDim .dlgNameBadge{opacity:.75}
+/* 小緋/祈願 yuiDlg:NPC左搖動、男主右微暗,文字居中 */
+#panel:has(.yuiDlg35) .yuiDlg35 .dlgHero365 img{width:min(118px,24vw)!important;max-height:min(260px,36dvh)!important;object-fit:contain}
+#panel:has(.yuiDlg35) .yuiDlg35 .dlgSide365 figcaption{font-size:11px;padding:0 8px}
+@media(max-width:560px) and (orientation:portrait){
+ .dlgSide365 img,.dlgSide365 svg{height:min(118px,20dvh)}
+ #panel:has(.yuiDlg35) .yuiDlg35 .dlgNpc365 img{width:26vw!important}
+ #panel:has(.yuiDlg35) .yuiDlg35 .dlgHero365 img{width:20vw!important}
+}
+.npcInfoPanelHead .dlgSide365{margin-left:auto}.npcInfoPanelHead .dlgSide365 img{height:120px}
+/* npcHead(商店/編隊/鍛造招呼):NPC頭像左搖動、男主頭像右微暗 */
+.npcHeadHero365{margin-left:auto;width:48px;height:48px;border-radius:50%;object-fit:cover;object-position:top center;border:2px solid #b8ab90;filter:brightness(.72) saturate(.85);opacity:.88;flex:0 0 auto;background:#efe9dc}
+/* guideBox(黑咲玲奈導覽):NPC左搖動、男主右微暗 */
+#guidePortrait .dlgDuo365{background:transparent;padding:0 4px}
+#guidePortrait .dlgSide365 img{height:118px}
+#guidePortrait .dlgSide365 figcaption{color:#26221c}
+/* 進村黑影殘留清除:標題隱藏、暗罩減輕、filter/animation 強制歸零 */
+#onboard.intro33TownBg{background:rgba(8,12,22,.22)!important;background-image:none!important;filter:none!important;animation:none!important}
+#onboard.intro33TownBg .obTitle{display:none!important}
+@media(prefers-reduced-motion:reduce){.dlgTalk365,#panel .vnFigure105.vnActive .vnBustBox105{animation:none}}
+
+/* 3-6-5 小緋占卜卡:移除小頭像,依運勢配色(標題/內文對比皆>=4.5)
+   大吉金 bg#fdf3dd 標題#7a5200(6.27) 內文#4a3410(10.64);
+   中吉粉 bg#fdeef2 標題#9c2b4d(6.52) 內文#5c2436(10.61);
+   星運紫藍 bg#e9eafd 標題#353a8f(8.20) 內文#2c2f5e(10.54)。 */
+#panel .yuiDlg35 p.nyFortune36.nyFortune365-gold{background:#fdf3dd!important;border:1.5px solid #d9a441!important;color:#4a3410!important}
+#panel .yuiDlg35 p.nyFortune36.nyFortune365-gold *{color:#4a3410!important}
+#panel .yuiDlg35 p.nyFortune36.nyFortune365-gold b{color:#7a5200!important}
+#panel .yuiDlg35 p.nyFortune36.nyFortune365-pink{background:#fdeef2!important;border:1.5px solid #e58aa5!important;color:#5c2436!important}
+#panel .yuiDlg35 p.nyFortune36.nyFortune365-pink *{color:#5c2436!important}
+#panel .yuiDlg35 p.nyFortune36.nyFortune365-pink b{color:#9c2b4d!important}
+#panel .yuiDlg35 p.nyFortune36.nyFortune365-star{background:#e9eafd!important;border:1.5px solid #7a7fd0!important;color:#2c2f5e!important}
+#panel .yuiDlg35 p.nyFortune36.nyFortune365-star *{color:#2c2f5e!important}
+#panel .yuiDlg35 p.nyFortune36.nyFortune365-star b{color:#353a8f!important}
+
+/* ===== 3-6-7 NPC串角修復＋任務面板下移＋裝備綠箭頭加粗彈跳 =====
+   任務追蹤:CSS fallback 先下移至展開面板下方(桌機 hud bottom~118/手機~115),
+   JS syncQuestTop367 再依 hudTL 實際 bottom+8px 精準定位(展開/收合/搭檔列/resize)。 */
+#questPanel{top:126px!important}
+#questToggle{top:126px!important}
+@media(max-width:560px) and (orientation:portrait){
+ #questPanel{top:123px!important}
+ #questToggle{top:123px!important}
+}
+/* 裝備戰力提升綠箭頭:加粗(大字級+900+同色描邊+多層陰影)＋上下彈跳 */
+@keyframes upArrowBounce367{0%,100%{transform:translateY(1px)}50%{transform:translateY(-4px)}}
+.upArrow,.betterArrow1064{
+ display:inline-block!important;
+ color:#16a34a!important;
+ font-size:1.75em!important;
+ font-weight:900!important;
+ line-height:1!important;
+ vertical-align:-.12em;
+ -webkit-text-stroke:1.6px #16a34a;
+ text-shadow:0 0 2px rgba(22,163,74,.95),1.5px 0 0 rgba(22,163,74,.85),-1.5px 0 0 rgba(22,163,74,.85),0 1.5px 0 rgba(22,163,74,.85),0 -1.5px 0 rgba(22,163,74,.85),0 0 8px rgba(22,163,74,.55)!important;
+ animation:upArrowBounce367 .7s ease-in-out infinite;
+ will-change:transform;
+}
+@media(prefers-reduced-motion:reduce){
+ .upArrow,.betterArrow1064{animation:none!important;transform:none!important}
+}
+
+/* 3-6-7 疾跑/閃躲常駐(董事長追加必修):桌機模式(desktopStep8)/pointer:fine/
+   手動隱藏觸控偏好(hideTouch1045)皆不得藏 #joySide1010;僅登入閘門與
+   對話/商店面板開啟(dlgTouchHide1051,防擋面板操作)時暫隱,關閉即恢復。
+   城鎮+野外、桌機+手機皆顯示可點。 */
+body:not(.enterGate1044):not(.dlgTouchHide1051) #joySide1010{display:flex!important;visibility:visible!important;opacity:1!important;z-index:16!important;pointer-events:none}
+body:not(.enterGate1044):not(.dlgTouchHide1051) #joySide1010 button{display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+
+/* ===== 3-6-8 紀念相簿 ===== */
+.album368{max-width:860px;margin:0 auto}
+.albumCover368{display:flex;gap:12px;align-items:center;margin:8px 0}
+.albumCover368 img{width:96px;height:96px;object-fit:cover;object-position:top center;border-radius:12px;border:2px solid #c9a24a;background:#efe6d4}
+.albumProg368{display:flex;gap:10px;align-items:center;margin:10px 0;font-weight:600}
+.albumProgBar368{flex:1;height:14px;border-radius:999px;background:#ddd3bd;overflow:hidden;border:1px solid #b8a888}
+.albumProgBar368>div{height:100%;background:linear-gradient(90deg,#c62f24,#e8a13a);transition:width .3s}
+.albumTabs368{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.albumTabs368 button{flex:1;min-width:76px}
+.albumTabs368 button.albumTabOn368{background:#c62f24!important;color:#fff8ec!important;font-weight:700}
+.albumGrid368{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin:10px 0;max-height:52dvh;overflow-y:auto;padding:2px}
+.albumCard368{display:flex;flex-direction:column;gap:4px;align-items:center;padding:6px;border-radius:12px;background:#fffdf8;border:1px solid #d8cbb2;color:#26221c;font-size:13px}
+.albumCard368 img{width:100%;height:150px;object-fit:contain;object-position:bottom center;background:#f3ecdc;border-radius:8px}
+.albumLocked368{justify-content:center;min-height:196px;background:#e9e2d2;color:#6a6252;text-align:center}
+.albumLocked368 small{font-size:11.5px;line-height:1.4}
+.albumLockIco368{font-size:34px;opacity:.75}
+#albumLight368{position:fixed;inset:0;z-index:9999;background:rgba(8,6,16,.94);display:flex;align-items:center;justify-content:center}
+#albumLight368 figure{margin:0;max-width:min(94vw,720px);max-height:94dvh;display:flex;flex-direction:column;align-items:center;color:#f7f0dc;text-align:center}
+#albumLight368 img{max-width:94vw;max-height:68dvh;object-fit:contain;border-radius:12px;border:2px solid #c9a24a;background:#17121f}
+#albumLight368 figcaption{margin-top:10px;font-size:15px;line-height:1.5}
+#albumLight368 figcaption p{margin:4px 0 10px;color:#e8dcc0}
+#albumLightClose368{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:999px;border:2px solid #ffd76a;background:#5a1f2a;color:#ffe9a8;font-size:18px;cursor:pointer;z-index:2}
+#albumSetCover368{padding:10px 18px;border-radius:999px;border:2px solid #ffd76a;background:#5a1f2a;color:#ffe9a8;font-size:15px;cursor:pointer}
