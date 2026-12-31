@@ -2,7 +2,7 @@
 /* css/modals.css (10-2-2) */
 /* 10-2-2 modals.css */
 
-#panel{background:rgba(10,15,25,.8)!important;border:1px solid #00E5FF!important;backdrop-filter:blur(8px);background:#121a33;border:1px solid #4a5f9e;border-radius:14px;padding:20px 24px;max-width:520px;width:92vw;max-height:88vh;overflow:auto}
+#panel{background:rgba(10,15,25,.88)!important;border:1px solid #00E5FF!important;/* 3-5 去全螢幕毛玻璃 blur(8px)，背景升 .88 補對比 */background:#121a33;border:1px solid #4a5f9e;border-radius:14px;padding:20px 24px;max-width:520px;width:92vw;max-height:88vh;overflow:auto}
 
 #panel h2{margin:0 0 10px}
 #panel button{min-height:44px;display:block;width:100%;text-align:left;background:#1c2a52;color:#e8ecf8;border:1px solid #4a5f9e;border-radius:8px;padding:8px 12px;margin:6px 0;cursor:pointer;font-size:14px}
