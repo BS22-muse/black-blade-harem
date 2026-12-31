@@ -11,17 +11,9 @@ function applyDesktop(){
 }
 var hint = document.createElement("div");
 hint.id = "desktopHintStep8"; hint.setAttribute("role","note"); hint.setAttribute("aria-label","桌機操作提示");
-hint.innerHTML = '<span class="hintBody"><b>WASD</b> 移動 <b>Space/J</b> 普攻 <b>Y</b> 劍技一 <b>R</b> 劍技二 '+
-  '<b>T</b> 奧義 <b>Q</b> 換位 <b>E</b> 互動 <b>F</b> 閃避 <b>Shift</b> 疾跑 <b>1–4</b> 道具 <b>C/Esc</b> 選單 '+
-  '滑鼠左鍵普攻・右鍵劍技一 <span id="padStateStep8">手把：未連接</span></span>'+
-  '<button id="fsBtnStep8" type="button" title="全螢幕（Alt+Enter）">⛶ 全螢幕</button>'+
-  '<button id="hintBtnStep8" type="button" title="收合/展開提示">提示</button>';
+hint.innerHTML = '<button id="fsBtnStep8" type="button" title="全螢幕（Alt+Enter）">⛶ 全螢幕</button>'; /* 3-2 去掉下方鍵盤提示排，保留全螢幕按鈕 */
 document.body.appendChild(hint);
-try{ if(localStorage.getItem("bbh_desktop_hint_step8")==="0") document.body.classList.add("hintOffStep8"); }catch(e){}
-document.getElementById("hintBtnStep8").addEventListener("click",function(){
-  var off=document.body.classList.toggle("hintOffStep8");
-  try{localStorage.setItem("bbh_desktop_hint_step8",off?"0":"1");}catch(e){}
-});
+/* 3-2 提示排已移除，無收合按鈕 */
 function toggleFs(){
   if(document.fullscreenElement){ document.exitFullscreen&&document.exitFullscreen(); }
   else if(document.documentElement.requestFullscreen){ document.documentElement.requestFullscreen(); }
@@ -59,11 +51,11 @@ function pollPad(){
     if(pressed!==!!prevBtn[b]){ sendKey(BTN[b][0],BTN[b][1],pressed); prevBtn[b]=pressed; }
   }
 }
-function startPad(){ if(rafId===null){ padState.textContent="手把：已連接（左搖桿移動 A普攻 B閃避 X劍技一 Y劍技二 LB換位 RB奧義 LT疾跑 RT普攻 Start選單）"; padState.className="padOn"; pollPad(); } }
+function startPad(){ if(rafId===null){ if(padState) padState.textContent="手把：已連接（左搖桿移動 A普攻 B閃避 X劍技一 Y劍技二 LB換位 RB奧義 LT疾跑 RT普攻 Start選單）"; if(padState) padState.className="padOn"; pollPad(); } }
 function stopPad(){
   if(rafId!==null){ cancelAnimationFrame(rafId); rafId=null; }
   for(var k in prevAxis){ if(prevAxis[k]) sendKey(k,"Key"+k.toUpperCase(),false); prevAxis[k]=false; }
-  prevBtn=[]; padState.textContent="手把：未連接"; padState.className="";
+  prevBtn=[]; if(padState){ padState.textContent="手把：未連接"; padState.className=""; }
 }
 window.addEventListener("gamepadconnected",startPad);
 window.addEventListener("gamepaddisconnected",stopPad);
