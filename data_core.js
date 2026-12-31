@@ -598,6 +598,7 @@ var ASSET_CONFIG = {
     f1Equip: { src: "./assets/busts/bust_npc_smith_yuzuha.png", name: "鍛冶屋柚葉" },
     f1Smith: { src: "./assets/busts/bust_npc_equip_nagi.png", name: "鐵原凪" },
     f1Admin: { src: "./assets/busts/bust_reina_architect.png", name: "黑咲玲奈" },
+    reinaDark3610: { src: "./assets/busts/bust_reina_dark3610.webp", name: "塔主・黑咲玲奈（黑化）" }, /* 3-6-10 進村左側半身(白底去背768x1024) */
     f1Info: { src: "./assets/busts/bust_npc_broker_kanade.png", name: "白鳥奏" },
     f1NpcInfo: { src: "./assets/busts/bust_npc_info_kaoru.png", name: "夜月薰" },
     f1Gate: { src: "./assets/busts/bust_npc_guide_shiori.png", name: "星野栞" },

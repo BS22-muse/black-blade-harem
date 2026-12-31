@@ -282,9 +282,9 @@ function questText() {
   if (_tut) {} else if (q && qst === "available")
     main = q.floor === INITIAL_QUEST_GUIDE.floor ? INITIAL_QUEST_GUIDE.text : "【主線導引】尋找「" + q.npcName + "」接取第 " + q.floor + " 層任務";
   else if (q && qst === "active")
-    main = "【主線】《" + q.title + "》" + questStepText(q);
+    main = "【主線・第 " + q.floor + " 層】《" + q.title + "》" + questStepText(q); /* 3-6-10 追蹤標樓層 */
   else if (q && qst === "ready")
-    main = "【主線】《" + q.title + "》目標完成，回去找「" + (q.returnName || q.npcName) + "」回報領獎";
+    main = "【主線・第 " + q.floor + " 層】《" + q.title + "》目標完成，回去找「" + (q.returnName || q.npcName) + "」回報領獎（任一層城鎮同名 NPC 皆可回報）"; /* 3-6-10 標樓層+跨層回報 */
   else {
     const tf = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].find((f) => !bc[f]);
     if (!tf)
@@ -1209,17 +1209,18 @@ function applyEquipSwap(slot) {
   return true;
 }
 var FULLBODY_220 = { NOVICE: "full_captain", PARTNER_BLACK_BLADE: "full_pauline", PARTNER_RAPIER: "full_abby", PARTNER_SMITH: "full_ariel", PARTNER_MERCHANT_AXE: "full_tina", PARTNER_03: "full_elly", PARTNER_TAMER: "full_apple", BEAST_TAMER: "full_apple", PARTNER_KATANA: "full_vicky", RED_SAMURAI: "full_vicky", PARTNER_GUIDE: "full_seiri" }; /* 2-20 雙人裝備全身大圖9張 */
-/* 3-5 新年套裝展示圖：七女和服全身圖依左至右順序切圖（波琳/艾比/艾莉兒/艾利/緹娜/薇琪/艾波），
+/* 3-6-9 新年圖名字連結重連:定版圖左至右 Abby/Apple/Ariel/Elly/Pauline/Tina/Vicky
+   =char01~07(艾比/艾波/艾莉兒/艾利/波琳/緹娜/薇琪);大全身/大半身/小全身/跑攻皆朝右,左移鏡像。
    隊長/星璃等無專屬切圖者用群像圖；384x576 webp 預載，切換不破圖不掉幀 */
 var NEWYEAR_FULL35 = { PARTNER_BLACK_BLADE: "newyear_pauline", PARTNER_RAPIER: "newyear_abby", PARTNER_SMITH: "newyear_ariel", PARTNER_03: "newyear_elly", PARTNER_MERCHANT_AXE: "newyear_tina", PARTNER_KATANA: "newyear_vicky", RED_SAMURAI: "newyear_vicky", PARTNER_TAMER: "newyear_apple", BEAST_TAMER: "newyear_apple" };
 var _nyPreload35 = {};
-var NEWYEAR_ID36 = { PARTNER_BLACK_BLADE: "pauline", PARTNER_RAPIER: "abby", PARTNER_SMITH: "ariel", PARTNER_03: "elly", PARTNER_MERCHANT_AXE: "tina", PARTNER_KATANA: "vicky", PARTNER_TAMER: "apple" };
+var NEWYEAR_ID36 = { PARTNER_RAPIER: "abby", PARTNER_TAMER: "apple", BEAST_TAMER: "apple", PARTNER_SMITH: "ariel", PARTNER_03: "elly", PARTNER_BLACK_BLADE: "pauline", PARTNER_MERCHANT_AXE: "tina", PARTNER_KATANA: "vicky", RED_SAMURAI: "vicky" }; /* 3-6-9 char01~07 順序 */
 function preloadNewYear35() {
   for (const k of [...Object.values(NEWYEAR_FULL35), "newyear_group"])
     if (!_nyPreload35[k]) { const im = new Image(); im.decoding = "async"; im.src = "./assets/fullbody/" + k + ".webp"; _nyPreload35[k] = im; }
   if (!_nyPreload35.bust) { const im = new Image(); im.decoding = "async"; im.src = "./assets/events/new_year_3_6/ny_half_lg_xiaofei.png"; _nyPreload35.bust = im; }
   /* 3-6 預載紀念大圖＋七女 full_sm＋icons（sheet 由 engine anim 預載） */
-  for (const _src36 of ["ny_banner_main.webp", "ny_icon_invitation.png", "ny_icon_outfit.png", "ny_pray_half_lg.png", /* 3-6-1 祈願少女對話圖預載 */ "ny_hero_full_lg.png", "ny_hero_full_sm.png", "ny_hero_half_lg.png", /* 3-6-8 男主新年裝預載 */ ...Object.values(NEWYEAR_ID36).map((i) => "ny_full_sm_" + i + ".png")])
+  for (const _src36 of ["ny_banner_main.webp", "ny_icon_invitation.png", "ny_icon_outfit.png", "ny_pray_half_lg.png", /* 3-6-1 祈願少女對話圖預載 */ "ny_hero_full_lg.png", "ny_hero_full_sm.png", "ny_hero_half_lg.png", /* 3-6-8 男主新年裝預載 */ ...["abby","apple","ariel","elly","pauline","tina","vicky"].flatMap((i) => ["ny_full_sm_" + i + ".png", "ny_half_lg_" + i + ".png", "ny_char0" + (["abby","apple","ariel","elly","pauline","tina","vicky"].indexOf(i) + 1) + "_full.png"])] /* 3-6-9 七女小全身/大半身/大全身預載 */)
     if (!_nyPreload35[_src36]) { const im = new Image(); im.decoding = "async"; im.src = "./assets/events/new_year_3_6/" + _src36; _nyPreload35[_src36] = im; }
 }
 function equipBustHtml1018(who) {
@@ -1236,7 +1237,7 @@ function equipBustHtml1018(who) {
   if (_nyOn35) preloadNewYear35();
   /* 3-6-8 雙人裝備新年圖:隊長NOVICE=男主新年裝大全身(不再群像擠壓);七女=切割單人圖ny_char0X_full(搭檔欄依目前搭檔);
      星璃等無專屬新年圖者維持原全身圖;載入失敗fallback原圖不破圖 */
-  const _nyCharIdx368 = { pauline:1, abby:2, ariel:3, elly:4, tina:5, vicky:6, apple:7 }[NEWYEAR_ID36[cid] || { RED_SAMURAI:"vicky", BEAST_TAMER:"apple" }[cid]];
+  const _nyCharIdx368 = { abby:1, apple:2, ariel:3, elly:4, pauline:5, tina:6, vicky:7 }[NEWYEAR_ID36[cid]]; /* 3-6-9 */
   const _nyImg368 = cid === "NOVICE" ? "./assets/events/new_year_3_6/ny_hero_full_lg.png"
     : _nyCharIdx368 ? "./assets/events/new_year_3_6/ny_char0" + _nyCharIdx368 + "_full.png" : null;
   const frameInner = heroArtEnabled106() && _nyOn35 && _nyImg368
@@ -1337,12 +1338,13 @@ function openEquip(sel) {
 var _albumFilter368 = "all";
 function openAlbum368(filter) {
   if (filter) _albumFilter368 = filter;
+  if (!["all", "side"].includes(_albumFilter368)) _albumFilter368 = "all"; /* 3-6-9 相簿只留2張支線特典 */
   syncAlbumFromProgress368(); /* 進相簿時依進度靜默補齊(不Toast) */
   const a = ensureAlbum368();
   const total = ALBUM_CATALOG368.length, got = a.unlockedIds.length;
   const pct = total ? Math.round(got / total * 100) : 0;
   const cover = ALBUM_CATALOG368.find((e) => e.id === a.selectedCoverId && a.unlockedIds.includes(e.id));
-  const cats = [["all","全部"],["stage","關卡"],["char","角色"],["side","支線特典"]];
+  const cats = [["all","全部"],["side","支線特典"]]; /* 3-6-9 關卡20/角色7已移除目錄 */
   let h = '<div class="album368"><h2>📸 紀念相簿</h2>';
   if (cover) h += '<div class="albumCover368"><img src="' + cover.img + '" alt="相簿代表照"><div>代表照：<b>' + cover.title + "</b></div></div>";
   h += '<div class="albumProg368"><div class="albumProgBar368"><div style="width:' + pct + '%"></div></div><span>已收集 ' + got + " / " + total + "（" + pct + "%）</span></div>";
@@ -2050,8 +2052,8 @@ var INTRO33_LINES = [
 function intro33Set(step) { intro33.step = step; const ob = document.getElementById("onboard"); if (ob) ob.dataset.intro33 = step; return step; }
 function intro33Lock(ms) { intro33.lockUntil = Date.now() + (ms || 350); }
 function intro33Locked() { return Date.now() < intro33.lockUntil; }
-/* 3-6-5 對話左右立繪:塔主斗篷剪影左(常駐調暗)、男主大半身右,說話者搖動 */
-var INTRO_TOWER_SVG365 = '<svg viewBox="0 0 140 230" role="img" aria-label="塔主斗篷剪影"><defs><linearGradient id="intro34cloak" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#26324a"/><stop offset=".45" stop-color="#0a0f1c"/><stop offset="1" stop-color="#05070d"/></linearGradient><radialGradient id="intro34rim" cx=".5" cy=".18" r=".75"><stop offset="0" stop-color="rgba(143,216,255,.55)"/><stop offset="1" stop-color="rgba(143,216,255,0)"/></radialGradient></defs><ellipse cx="70" cy="222" rx="52" ry="7" fill="rgba(0,229,255,.22)"/><path d="M70 8 C48 10 38 28 40 48 C30 58 24 76 27 104 L18 218 C34 210 46 214 58 220 L64 150 L70 156 L76 150 L82 220 C94 214 106 210 122 218 L113 104 C116 76 110 58 100 48 C102 28 92 10 70 8 Z" fill="url(#intro34cloak)"/><path d="M70 8 C48 10 38 28 40 48 C30 58 24 76 27 104 L18 218 C34 210 46 214 58 220 L64 150 L70 156 L76 150 L82 220 C94 214 106 210 122 218 L113 104 C116 76 110 58 100 48 C102 28 92 10 70 8 Z" fill="url(#intro34rim)"/><ellipse cx="70" cy="40" rx="17" ry="21" fill="#131b2c"/><path d="M46 52 C54 66 86 66 94 52 C88 78 80 92 70 104 C60 92 52 78 46 52 Z" fill="#1b2740" opacity=".85"/><path d="M40 58 C30 92 30 150 24 214 M100 58 C110 92 110 150 116 214" stroke="rgba(143,216,255,.5)" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M52 96 C58 132 58 176 54 216 M88 96 C82 132 82 176 86 216" stroke="rgba(0,0,0,.55)" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="70" cy="82" r="6" fill="#8f1626" stroke="#f3c6cd" stroke-width="1.6"/></svg>';
+/* 3-6-10 對話左右立繪:塔主黑咲玲奈黑化半身左(去背 bust_reina_dark3610,失敗退原塔主半身 bust_reina_architect)、男主大半身右,說話者搖動;斗篷剪影 SVG 已移除 */
+var INTRO_TOWER_BUST3610 = "./assets/busts/bust_reina_dark3610.webp";
 function dlgHeroSideHtml365(nameOverride) { /* 3-6-5 男主右側立繪(既有大半身,失敗退小圖再退隱藏不破圖) */
   let src = "./assets/busts/bust_captain.webp", fb = "./assets/chars/char_captain.webp", name = nameOverride || "轉生者";
   try { const hp = heroPortrait(); if (hp) { src = hp.bust || hp.src || src; fb = hp.src || fb; if (!nameOverride) name = (S.player && (S.player.playerName || S.player.name)) || name; } } catch (e) {}
@@ -2062,7 +2064,7 @@ function introDuo365(speaker) { /* speaker:塔主/轉生者/其他(旁白雙靜�
   const duo = obEl("div", null, "dlgDuo365");
   const left = obEl("figure", null, "dlgSide365 dlgTower365" + (towerTalk ? " dlgTalk365" : " dlgDim365"));
   left.dataset.side365 = "tower"; left.setAttribute("aria-hidden", "true");
-  left.innerHTML = INTRO_TOWER_SVG365 + "<figcaption>塔主</figcaption>";
+  left.innerHTML = '<img src="' + INTRO_TOWER_BUST3610 + '" alt="塔主・黑咲玲奈（黑化半身）" data-tower-bust3610="1" onerror="if(!this.dataset.tried3610){this.dataset.tried3610=1;this.src=&quot;./assets/busts/bust_reina_architect.png&quot;}else{this.style.display=&quot;none&quot;}">' + "<figcaption>塔主・黑咲玲奈</figcaption>";
   const rightWrap = obEl("div"); rightWrap.innerHTML = dlgHeroSideHtml365((S.player && S.player.playerName) || intro33.name || "轉生者");
   const right = rightWrap.firstChild;
   if (right) right.classList.add(heroTalk ? "dlgTalk365" : "dlgDim365");
@@ -2102,7 +2104,7 @@ function intro33Tower(i) { intro33Set("INTRO_TOWER_SHADOW"); intro33.lineIdx = i
   const last = i >= INTRO33_LINES.length - 1;
   const panel = intro33Panel(line[0], line[1], [{ label: last ? "確認" : "繼續 ▶", id: "intro33TowerNext",
     fn: () => last ? intro33ColorTown() : intro33Tower(i + 1) }]);
-  /* 3-6-5 塔主剪影改左側調暗立繪(introDuo365),不再置中單圖 */
+  /* 3-6-10 塔主左側黑化半身立繪(introDuo365),不再用斗篷剪影小圖 */
 }
 function intro33TownBackdrop() { /* 3-4 轉場結束瞬間底層切初始城鎮金山街，對話疊城鎮畫面 */
   const ob = document.getElementById("onboard");
@@ -3708,7 +3710,13 @@ function dialoguePortraitHtml(speaker, title, bodyHtml) {
   const p = resolveDialoguePortrait(speaker, title, bodyHtml);
   if (!p)
     return "";
-  const dlgSrc = p.bust || p.src; /* 10-5 半身優先，失敗退小圖→隱藏（禁破圖） */
+  let dlgSrc = p.bust || p.src; /* 10-5 半身優先，失敗退小圖→隱藏（禁破圖） */
+  try { /* 3-6-9 對話左立繪:穿新年套裝且發言者為七女/男主時用定版大半身 */
+    if (ensureNewYear35().equipped) {
+      if (p.key === "NOVICE") dlgSrc = "./assets/events/new_year_3_6/ny_hero_half_lg.png";
+      else if (NEWYEAR_ID36[p.key]) dlgSrc = "./assets/events/new_year_3_6/ny_half_lg_" + NEWYEAR_ID36[p.key] + ".png";
+    }
+  } catch (e) {}
   const bust1015 = String(dlgSrc).includes("bust_npc_guide.webp") ? "npc_guide" : String(dlgSrc).includes("bust_partner_03") ? "partner_03" : String(dlgSrc).includes("bust_partner_smith") ? "partner_smith" : ""; /* 10-5-15 */
   const hero106 = isHeroArtId106(p.key);
   const inner106 = hero106 && !heroArtEnabled106()
@@ -3747,6 +3755,12 @@ function charPortrait105(charId, displayName) {
     base.bust = CHAR_BUST_105[charId];
   else if (p && p.bust)
     base.bust = p.bust;
+  try { /* 3-6-9 穿新年套裝:對話/VN半身改定版大半身(七女依重連順序,男主ny_hero_half_lg),失敗退原圖 */
+    if (ensureNewYear35().equipped) {
+      if (charId === "NOVICE") base.bust = "./assets/events/new_year_3_6/ny_hero_half_lg.png";
+      else if (NEWYEAR_ID36[charId]) base.bust = "./assets/events/new_year_3_6/ny_half_lg_" + NEWYEAR_ID36[charId] + ".png";
+    }
+  } catch (e) {}
   return base;
 }
 function heroPortrait() {

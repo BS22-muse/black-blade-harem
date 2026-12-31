@@ -1317,7 +1317,7 @@ function enterScene(scene, floor, opts) {
     /* 10-4-1：城鎮物件統一碰撞（建築/山牆屋/攤位/熔爐/路燈/拱門雙柱不可穿越，拱門中央可通行） */
     S.map.townSolids1041 = [...(S.map.decor || []).filter((d) => townSolidRadius1041(d.kind) > 0).map((d) => ({ x: d.x, y: d.y, r: townSolidRadius1041(d.kind) * (d.scale1066 || 1), kind: d.kind })), { x: 14.85 * townScale1066(S.player.floor), y: 12.35 * townScale1066(S.player.floor), r: 0.34 * (S.player.floor === 1 ? 1.6 : 1), kind: "archPillar" }, { x: 16.75 * townScale1066(S.player.floor), y: 12.35 * townScale1066(S.player.floor), r: 0.34 * (S.player.floor === 1 ? 1.6 : 1), kind: "archPillar" }]; /* 10-6-6 碰撞實體跟新尺度 */
     if (S.player.floor === 1)
-      S.map.props.push({ x: 45, y: 27.6, label: "白鳥奏・情報代理（E）" /* 10-6-6 x2 */ /* 10-4-2：同夜月薰新分區 */, kind: "npc_info", color: "#FFD76A", resident: true, proxy: true });
+      S.map.props.push({ x: 45, y: 27.6, label: "白鳥奏・情報代理（E）" /* 3-6-10 名牌/小圖對應:本人白鳥奏 spriteKind=squad(npc_broker_kanade),kind 保留 npc_info 情報功能 */, kind: "npc_info", spriteKind: "squad", color: "#FFD76A", resident: true, proxy: true });
     if (S.player.floor === 8) /* 10-3-1 成就專攻修復：解鎖後仍駐守，駐守劇情不永久錯過 */
       S.map.props.push({ x: T.storySpots.story.x, y: T.storySpots.story.y, label: "馴獸使少女（E）", kind: "questPartnerTamer", color: "#e88ab0", resident: true, charId: "PARTNER_TAMER" });
     if ([1, 3, 5, 9, 10].includes(S.player.floor))
@@ -1883,9 +1883,9 @@ function npcHasQuest(kind) {
     return true;
   ensureQuestState();
   const q = currentQuest();
-  if (!q || S.player.floor !== q.floor)
+  if (!q)
     return false;
-  const tgt = questTarget(q);
+  const tgt = questTarget(q); /* 3-6-10 跨層回報/接取:同名NPC在任一層城鎮皆認(原樓層不符直接false=白鳥奏不理人) */
   return !!(tgt && tgt.kind === kind && S.player.scene === tgt.scene);
 }
 function openFunctionalNpc(p) {
@@ -1903,7 +1903,8 @@ function openFunctionalNpc(p) {
     return false;
   logMsg("npc", npcLines[kind] || npcLines.shopItem || "");
   const _story = findStoryScriptForProp(p);
-  return openNpcHub(kind, {
+  return openNpcHub(p.proxy ? "squad" : kind, { /* 3-6-10 情報代理 hub 頭像/名字=白鳥奏(與名牌/小圖一致),情報功能不變 */
+    greeting: p.proxy ? "夜月薰的情報委託，我先代理——編隊與情報都在這裡，活著攻下下一層。" : undefined,
     hasQuest: npcHasQuest(kind),
     shopLabel: sm[0],
     shopWindow: kind === "shopItem" || kind === "shopEquip", /* 10-5 道具/武具商店走紅色獨立視窗 */
@@ -2228,11 +2229,7 @@ function placeXiaofeiQuest35() {
   if (!S.player || !S.map || !S.map.props) return false;
   S.map.props = S.map.props.filter((p) => p.kind !== "xiaofeiQuest" && p.kind !== "xiaofeiTeaser36" && p.kind !== "nyMemorial36");
   const q = ensureNewYear35();
-  /* 3-6 紀念互動點：穿新年套裝時 F1 主城水池旁出現初詣紀念牌 */
-  if (q.equipped && S.player.floor === 1 && S.player.scene === "TOWN") {
-    const _mp36 = _placeClear35(30.6, 40.8, 1.2); /* 3-6 水池南側、手機視野內（出生 sx≈+186/廣場 sx≈-6） */
-    S.map.props.push({ x: _mp36.x, y: _mp36.y, label: "初詣紀念（E）", kind: "nyMemorial36", color: "#ffd76a", resident: true });
-  }
+  /* 3-6-10 初詣紀念方框互動點已移除(紀念大圖已入相簿 side_newyear_group_2027,相簿內觀看);上方 filter 清除舊 prop */
   /* 3-6 未買卡提示身影：F1~F5 任一場景隨機點出現小緋身影（僅引導購卡、不推進任務）。
      效能：進場時最多 40 次隨機取樣＋粗掃保底各一次，不逐幀運算；避玩家出生點與既有 NPC/prop。 */
   if (!q.card && S.player.floor >= 1 && S.player.floor <= 5) {
@@ -2415,22 +2412,17 @@ function openNyMemorial36() { /* 3-6 初詣七人紀念大圖全螢幕（可關�
   return true;
 }
 
-/* ===== 3-6-8 紀念相簿 album{unlockedIds[],unlockDates{},selectedCoverId} =====
-   目錄29張:stage_f1~f20(各層Boss通關,地標圖)/char_七女(羈絆完成,切割單人圖)/
-   side_newyear_group_2027(初詣五階段完成,紀念大圖)/album_prayer_duo_2027(祈願支線拍照,初詣紀念卡)。
-   解鎖防重複:已在unlockedIds者不重複Toast/彈窗;舊存檔migrate依進度靜默補解鎖(engine migrateSave)。 */
+/* ===== 3-6-9 紀念相簿 album{unlockedIds[],unlockDates{},selectedCoverId} =====
+   董事長決定:目錄只留2張支線特典 side_newyear_group_2027(初詣五階段完成,紀念大圖)/
+   album_prayer_duo_2027(祈願支線拍照,初詣紀念卡);關卡20/角色7先移除,慢慢討論再加。
+   舊存檔 unlockedIds 內的 stage/char 舊id 由 ensureAlbum368/migrateSave 過濾,不報錯。
+   七女順序表保留供圖連結核對:char01~07=Abby/Apple/Ariel/Elly/Pauline/Tina/Vicky。 */
 var ALBUM_CHARS368 = [
-  ["pauline","波琳","PARTNER_BLACK_BLADE",1],["abby","艾比","PARTNER_RAPIER",2],
+  ["abby","艾比","PARTNER_RAPIER",1],["apple","艾波","PARTNER_TAMER",2],
   ["ariel","艾莉兒","PARTNER_SMITH",3],["elly","艾利","PARTNER_03",4],
-  ["tina","緹娜","PARTNER_MERCHANT_AXE",5],["vicky","薇琪","PARTNER_KATANA",6],
-  ["apple","艾波","PARTNER_TAMER",7]];
+  ["pauline","波琳","PARTNER_BLACK_BLADE",5],["tina","緹娜","PARTNER_MERCHANT_AXE",6],
+  ["vicky","薇琪","PARTNER_KATANA",7]];
 var ALBUM_CATALOG368 = [
-  ...Array.from({ length: 20 }, (_, i) => ({ id: "stage_f" + (i + 1), cat: "stage",
-    title: "第 " + (i + 1) + " 層・討伐紀念", img: "./assets/landmarks/lm_f" + (i + 1) + ".webp",
-    cond: "討伐第 " + (i + 1) + " 層領主", note: "第 " + (i + 1) + " 層領主討伐完成的紀念照，塔的風景又往上一層。" })),
-  ...ALBUM_CHARS368.map(([key, name, , idx]) => ({ id: "char_" + key, cat: "char",
-    title: name + "・新年和服", img: "./assets/events/new_year_3_6/ny_char0" + idx + "_full.png",
-    cond: "完成" + name + "的羈絆劇情（3 幕）", note: name + "穿上紅白金新年和服的單人紀念照。" })),
   { id: "side_newyear_group_2027", cat: "side", title: "初詣七人紀念大圖",
     img: "./assets/events/new_year_3_6/ny_banner_main.webp",
     cond: "完成初詣五階段（逐層尋訪小緋，解鎖新年套裝）", note: "五層尋訪完成後，七位夥伴在鳥居前的初詣紀念大圖。" },
@@ -2475,9 +2467,7 @@ function syncAlbumFromProgress368() { /* 依目前進度靜默補解鎖(不Toast
   if (!S.player) return 0;
   let added = 0;
   const grant = (id) => { if (unlockAlbum368(id, { silent: true })) added++; };
-  for (let f = 1; f <= 20; f++) if (S.player.bossCleared && S.player.bossCleared[f]) grant("stage_f" + f);
-  for (const [key, , cid] of ALBUM_CHARS368)
-    if (S.player.bondStories && S.player.bondStories[cid] && S.player.bondStories[cid].done) grant("char_" + key);
+  /* 3-6-9 只同步2張支線特典;關卡/角色舊解鎖已由 ensureAlbum368 過濾 */
   if (ensureNewYear35().unlocked) grant("side_newyear_group_2027");
   if ((S.player.prayerQuestStep || 0) >= 4) grant("album_prayer_duo_2027");
   return added;
@@ -2549,14 +2539,37 @@ function openNyPray361() { /* 3-6-1 祈願少女對話;3-6-8 擴充支線〈星�
     save(true); openNyPray361();
   });
   const photo = document.getElementById("prayPhoto368");
-  if (photo) photo.onclick = () => {
+  if (photo) photo.onclick = () => { /* 3-6-10 先秀紀念卡大圖燈箱,確認後才 step4+入相簿(燈箱期間相簿未解鎖) */
     if (S.player.prayerQuestStep !== 3 || !S.player.shioriPhotoReady) return;
+    openPrayPhotoLightbox3610();
+  };
+  return true;
+}
+function openPrayPhotoLightbox3610() { /* 3-6-10 祈願拍照紀念卡大圖燈箱 */
+  const entry = ALBUM_CATALOG368.find((e) => e.id === "album_prayer_duo_2027");
+  let ov = document.getElementById("prayPhotoLight3610");
+  if (ov) ov.remove();
+  ov = document.createElement("div");
+  ov.id = "prayPhotoLight3610";
+  ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "初詣雙人紀念卡大圖");
+  ov.innerHTML = '<figure class="prayLightFig3610"><img src="' + (entry ? entry.img : "./assets/events/new_year_3_6/album_prayer_duo_2027.webp") + '" alt="星祭之夜的約定・初詣雙人紀念卡">'
+    + '<figcaption>📸 ' + (entry ? entry.title : "初詣雙人紀念卡") + '</figcaption></figure>'
+    + '<button id="prayPhotoKeep3610" type="button">收入相簿 ✕</button>';
+  document.body.appendChild(ov);
+  const keep = () => {
+    ov.remove(); document.removeEventListener("keydown", onKey);
+    if (S.player.prayerQuestStep !== 3) return;
     S.player.prayerQuestStep = 4; ensurePrayer368();
     unlockAlbum368("album_prayer_duo_2027");
     S.bannerColor = null; S.banner = "📸 支線〈星祭之夜的約定〉完成！初詣雙人紀念卡已收入相簿"; S.bannerT = 4.5;
-    logMsg("system", "支線〈星祭之夜的約定〉完成：解鎖相簿 album_prayer_duo_2027");
+    logMsg("system", "支線〈星祭之夜的約定〉完成：紀念卡燈箱確認後解鎖相簿 album_prayer_duo_2027");
     save(true); openNyPray361();
   };
+  const onKey = (e) => { if (e.key === "Escape" || e.key === "Enter") keep(); };
+  document.addEventListener("keydown", onKey);
+  ov.addEventListener("click", (e) => { if (e.target === ov || e.target.id === "prayPhotoKeep3610") keep(); });
+  const btn = document.getElementById("prayPhotoKeep3610");
+  if (btn) try { btn.focus({ preventScroll: true }); } catch (_) {}
   return true;
 }
 function openTorii368() { /* 3-6-8 鳥居參道互動:祝福+支線提示,不推進任務 */
@@ -2804,8 +2817,7 @@ function openBondStory(charId) {
   st.act++;
   if (st.act >= 3) {
     st.done = true;
-    { const _am368 = { PARTNER_BLACK_BLADE:"pauline", PARTNER_RAPIER:"abby", PARTNER_SMITH:"ariel", PARTNER_03:"elly", PARTNER_MERCHANT_AXE:"tina", PARTNER_KATANA:"vicky", PARTNER_TAMER:"apple" }[charId];
-      if (_am368) unlockAlbum368("char_" + _am368); } /* 3-6-8 相簿:羈絆完成解鎖角色照 */
+    /* 3-6-9 相簿角色照已移除目錄,羈絆完成不再解鎖相簿(舊存檔char過濾相容) */
     logMsg("system", "羈絆完成《" + story.title + "》：" + story.rewardDesc);
     SoundSynth.playLevelUp();
   }
@@ -3518,7 +3530,20 @@ function killMonster(m) {
     S.player.bossCleared = S.player.bossCleared || {};
     const firstClear = !S.player.bossCleared[S.player.floor];
     S.player.bossCleared[S.player.floor] = true;
-    if (firstClear) unlockAlbum368("stage_f" + S.player.floor); /* 3-6-8 相簿:各層Boss通關解鎖(防重複Toast) */
+    { /* 3-6-12 主線順序鎖:僅當前主線已接且正處討伐步驟才計完成;未接/未到步驟秒王不跳進度 */
+      ensureQuestState();
+      const _q3612 = currentQuest(), _st3612 = _q3612 && S.player.mainQuests[_q3612.floor];
+      const _s3612 = _q3612 && _st3612 && _st3612.state === "active" ? currentStep(_q3612) : null;
+      const _oi3612 = _s3612 ? (_s3612.objectives || []).findIndex((o) => o.type === "boss" && o.floor === S.player.floor) : -1;
+      if (_q3612 && _q3612.floor === S.player.floor && _oi3612 >= 0) {
+        _st3612.counts[_st3612.step + ":" + _oi3612] = 1;
+        syncQuestProgress(_q3612, true);
+      } else if (_q3612 && _q3612.floor === S.player.floor && _st3612 && _st3612.state !== "done" && _st3612.state !== "ready") {
+        logMsg("system", "【主線順序】第 " + S.player.floor + " 層領主已討伐，但主線尚未推進到討伐步驟，本次不計主線完成——請依序完成前置步驟後再討伐一次。");
+        S._bossSkipBlocked3612 = { floor: S.player.floor, state: _st3612.state, step: _st3612.step };
+      }
+    }
+    /* 3-6-9 相簿關卡照已移除目錄,Boss首通不再解鎖相簿(舊存檔stage過濾相容) */
     achEvent("bossClear", { floor: S.player.floor, firstClear: firstClear });
     ensureQuestState();
     updateQuestMarkers();
@@ -4420,8 +4445,8 @@ function questObjectiveProgress(q, o, i, si) {
     return Math.min(o.n, st.counts && st.counts[key] || 0);
   if (o.type === "collect")
     return Math.min(o.n, S.player.bag[o.id] || 0);
-  if (o.type === "boss")
-    return S.player.bossCleared && S.player.bossCleared[o.floor] ? 1 : 0;
+  if (o.type === "boss") /* 3-6-12 秒王不跳主線:僅推進到討伐步驟後擊殺才計(counts),bossCleared旗標本身不計 */
+    return st.counts && st.counts[key] >= 1 ? 1 : 0;
   return 0;
 }
 function questObjectiveTarget(o) {
@@ -4453,18 +4478,7 @@ function syncQuestProgress(q, notify) {
     const _cs = currentStep(q);
     st.chapterId = _cs ? _cs.id : null;
   };
-  if (S.player.bossCleared && S.player.bossCleared[q.floor]) {
-    st.step = questSteps(q).length;
-    st.state = "ready";
-    if (notify) {
-      S.bannerColor = "#3ddc5a";
-      S.banner = "【主線】《" + q.title + "》領主已討伐，回去找 " + (q.returnName || q.npcName) + " 結算！";
-      S.bannerT = 4;
-    }
-    _syncCid();
-    updateQuestMarkers();
-    return true;
-  }
+  /* 3-6-12 鎖定順序:移除 bossCleared 直接跳 ready;只能由下方 while 逐步推進(未接/未到討伐步驟秒王不計) */
   let moved = false;
   const _doneSteps = [];
   while (st.step < questSteps(q).length && _stepObjDone(q, st.step)) {
@@ -4509,7 +4523,7 @@ function ensureQuestState() {
     const cleared = !!(p.bossCleared && p.bossCleared[q.floor]);
     let st = p.mainQuests[q.floor];
     if (!st) {
-      st = p.mainQuests[q.floor] = { state: cleared ? "ready" : "available", step: cleared ? questSteps(q).length : 0, counts: {}, rewarded: false, _v: q.floor <= 5 ? 3 : q.floor <= 10 ? 4 : 5 };
+      st = p.mainQuests[q.floor] = { state: "available", step: 0, counts: {}, rewarded: false, _v: q.floor <= 5 ? 3 : q.floor <= 10 ? 4 : 5 }; /* 3-6-12 未接前置不計完成 */
     }
     st.counts = st.counts && typeof st.counts === "object" ? st.counts : {};
     if (q.floor >= 11 && (st._v || 0) < 6) {
@@ -4526,7 +4540,7 @@ function ensureQuestState() {
       if (st.state === "done") {
         st.step = 12;
         st.rewarded = true;
-      } else if (st.state === "ready" || cleared) {
+      } else if (st.state === "ready") {
         st.step = 12;
         st.state = "ready";
       } else if (st.state === "active") {
@@ -4546,9 +4560,7 @@ function ensureQuestState() {
           st.state = "ready";
       } else {
         st.step = 0;
-        st.state = cleared ? "ready" : "available";
-        if (cleared)
-          st.step = 12;
+        st.state = "available"; /* 3-6-12 */
       }
       st._v = 6;
     }
@@ -4562,7 +4574,7 @@ function ensureQuestState() {
       if (st.state === "done") {
         st.step = 12;
         st.rewarded = true;
-      } else if (st.state === "ready" || cleared) {
+      } else if (st.state === "ready") {
         st.step = 12;
         st.state = "ready";
       } else if (st.state === "active") {
@@ -4570,9 +4582,7 @@ function ensureQuestState() {
         st.counts = {};
       } else {
         st.step = 0;
-        st.state = cleared ? "ready" : "available";
-        if (cleared)
-          st.step = 12;
+        st.state = "available"; /* 3-6-12 */
       }
       st._v = 4;
     }
@@ -4581,7 +4591,7 @@ function ensureQuestState() {
       if (st.state === "done") {
         st.step = 12;
         st.rewarded = true;
-      } else if (st.state === "ready" || cleared) {
+      } else if (st.state === "ready") {
         st.step = 12;
         st.state = "ready";
       } else if (st.state === "active") {
@@ -4589,9 +4599,7 @@ function ensureQuestState() {
         st.counts = {};
       } else {
         st.step = 0;
-        st.state = cleared ? "ready" : "available";
-        if (cleared)
-          st.step = 12;
+        st.state = "available"; /* 3-6-12 */
       }
       st._v = 3;
     }
@@ -4609,7 +4617,7 @@ function ensureQuestState() {
       if (st.state === "done") {
         st.step = questSteps(q).length;
         st.rewarded = true;
-      } else if (st.state === "ready" || cleared) {
+      } else if (st.state === "ready") {
         st.step = questSteps(q).length;
         st.state = "ready";
       } else if (st.state === "active") {
@@ -4620,9 +4628,7 @@ function ensureQuestState() {
           st.state = "ready";
       } else {
         st.step = 0;
-        st.state = cleared ? "ready" : "available";
-        if (cleared)
-          st.step = questSteps(q).length;
+        st.state = "available"; /* 3-6-12 */
       }
       st._v = 2;
     }
@@ -4634,10 +4640,7 @@ function ensureQuestState() {
       st.step = questSteps(q).length;
     else if (st.state === "active")
       syncQuestProgress(q, false);
-    else if (cleared) {
-      st.state = "ready";
-      st.step = questSteps(q).length;
-    }
+    /* 3-6-12 available+已秒王不再自動 ready,必須接取並逐步推進 */
     {
       const _cs2 = questSteps(q)[st.step];
       st.chapterId = st.state === "active" && _cs2 ? _cs2.id : null;
@@ -5241,12 +5244,12 @@ function updateQuestMarkers() {
   const tgt = q ? questTarget(q) : null;
   for (const p of S.map.props) {
     p.questMark = null;
-    if (tgt && p.kind !== "portal" && p.kind === tgt.targetId && S.player.scene === tgt.scene && S.player.floor === tgt.floorId)
+    if (tgt && p.kind !== "portal" && p.kind === tgt.targetId && S.player.scene === tgt.scene) /* 3-6-10 跨層同名NPC也標★/!/？ */
       p.questMark = tgt.mark;
     else if (findStoryScriptForProp(p))
       p.questMark = "✦";
   }
-  S.guideTargetKind = tgt && S.player.floor === tgt.floorId && S.player.scene === tgt.scene ? tgt.targetId : null;
+  S.guideTargetKind = tgt && S.player.scene === tgt.scene ? tgt.targetId : null; /* 3-6-10 跨層尋路指向同名NPC */
   return q;
 }
 function claimQuestReward(q) {
@@ -5312,9 +5315,16 @@ function questInteract(p) {
   const q = currentQuest();
   if (!q)
     return false;
-  if (S.player.floor !== q.floor)
-    return false;
   const st = S.player.mainQuests[q.floor];
+  if (S.player.floor !== q.floor) { /* 3-6-10 跨層:僅接取/回報/對話目標同名NPC可互動(如第5層找白鳥奏回報第4層主線),其餘仍擋 */
+    const _s3610 = st.state === "active" ? currentStep(q) : null;
+    const _talk3610 = _s3610 && (_s3610.npcKind || ((_s3610.objectives || []).find((o) => o.type === "TALK_TO_NPC") || {}).npcKind);
+    const _ok3610 = (st.state === "available" && p.kind === q.npcKind) ||
+      (st.state === "ready" && p.kind === (q.returnKind || q.npcKind)) ||
+      (st.state === "active" && _talk3610 && p.kind === _talk3610);
+    if (!_ok3610)
+      return false;
+  }
   const extra = _questExtra(p);
   if (st.state === "available" && p.kind === q.npcKind && S.player.scene === q.scene) {
     const lines = q.acceptLines && q.acceptLines.length ? q.acceptLines : [q.npcName + "：「" + q.accept + "」"];
@@ -5387,6 +5397,7 @@ function _gmFillStep(q, si) {
     else if (o.type === "boss") {
       S.player.bossCleared = S.player.bossCleared || {};
       S.player.bossCleared[o.floor] = true;
+      st.counts[si + ":" + oi] = 1; /* 3-6-12 GM推進同步計數 */
       S.player.unlocked = Math.max(S.player.unlocked, Math.min(CONFIG.MAX_FLOOR, o.floor + 1));
     }
   });
