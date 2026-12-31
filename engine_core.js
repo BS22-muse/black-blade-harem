@@ -588,6 +588,35 @@ function migrateSave(player, meta) {
     const _done36 = _q36.unlocked ? [1,2,3,4,5] : Array.from({ length: Math.max(0, Math.min(5, _q36.stage - 1)) }, (_, i) => i + 1);
     player.eventNewYear = { hasInvitationCard: _q36.card, cardPrice: 2027, currentStage: _q36.stage, completedStages: _done36, stagePositions: _q36.spots, outfitUnlocked: _q36.unlocked, equippedOutfit: _q36.equipped ? "new_year" : "default", lastFortuneDate: _q36.lastFortuneDate };
   }
+  /* 3-6-8 紀念相簿＋祈願少女支線遷移:補預設、依既有進度靜默補解鎖(不Toast洗版)、亂值淨化;
+     不重播開場、不掉名(本段不碰 name/onboarding),bbh_ key/CRC32 不變 */
+  {
+    player.prayerQuestStep = Math.max(0, Math.min(4, Math.floor(+player.prayerQuestStep) || 0));
+    if (!["might","bond","path"].includes(player.prayerWish)) player.prayerWish = null;
+    player.shioriPhotoReady = !!player.shioriPhotoReady || player.prayerQuestStep >= 3;
+    if (player.prayerQuestStep >= 2 && !player.prayerWish) player.prayerQuestStep = 1; /* 無願望不得跳步 */
+    if (player.prayerQuestStep >= 3) player.shioriPhotoReady = true;
+    player.quest_prayer_photo_2027 = { id: "quest_prayer_photo_2027", step: player.prayerQuestStep, wish: player.prayerWish, shioriPhotoReady: player.shioriPhotoReady, done: player.prayerQuestStep >= 4 };
+    let _al368 = player.album;
+    if (!_al368 || typeof _al368 !== "object" || Array.isArray(_al368)) { _al368 = player.album = { unlockedIds: [], unlockDates: {}, selectedCoverId: null }; report.defaulted.push("album"); }
+    if (!Array.isArray(_al368.unlockedIds)) _al368.unlockedIds = [];
+    if (!_al368.unlockDates || typeof _al368.unlockDates !== "object" || Array.isArray(_al368.unlockDates)) _al368.unlockDates = {};
+    const _valid368 = new Set([...Array.from({length:20},(_,i)=>"stage_f"+(i+1)),
+      ...["pauline","abby","ariel","elly","tina","vicky","apple"].map((c)=>"char_"+c),
+      "side_newyear_group_2027", "album_prayer_duo_2027"]);
+    _al368.unlockedIds = [...new Set(_al368.unlockedIds.filter((id)=>_valid368.has(id)))];
+    for (const _k368 of Object.keys(_al368.unlockDates))
+      if (!_valid368.has(_k368) || typeof _al368.unlockDates[_k368] !== "string") delete _al368.unlockDates[_k368];
+    const _today368 = (()=>{ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); })();
+    const _grant368 = (id)=>{ if (!_al368.unlockedIds.includes(id)) { _al368.unlockedIds.push(id); if (!_al368.unlockDates[id]) _al368.unlockDates[id]=_today368; } };
+    for (let _f368=1;_f368<=20;_f368++) if (player.bossCleared && player.bossCleared[_f368]) _grant368("stage_f"+_f368);
+    const _bond368 = { PARTNER_BLACK_BLADE:"pauline", PARTNER_RAPIER:"abby", PARTNER_SMITH:"ariel", PARTNER_03:"elly", PARTNER_MERCHANT_AXE:"tina", PARTNER_KATANA:"vicky", RED_SAMURAI:"vicky", PARTNER_TAMER:"apple", BEAST_TAMER:"apple" };
+    for (const _cid368 of Object.keys(_bond368))
+      if (player.bondStories && player.bondStories[_cid368] && player.bondStories[_cid368].done) _grant368("char_"+_bond368[_cid368]);
+    if (player.newYearQuest && player.newYearQuest.unlocked) _grant368("side_newyear_group_2027");
+    if (player.prayerQuestStep >= 4) _grant368("album_prayer_duo_2027");
+    if (!_al368.unlockedIds.includes(_al368.selectedCoverId)) _al368.selectedCoverId = _al368.unlockedIds[0] || null;
+  }
   try { if (typeof localStorage !== "undefined" && meta && meta.raw) localStorage.setItem("bbh_save_backup_pre31", meta.raw); } catch(e) {}
   return { player, report };
 }
@@ -595,7 +624,7 @@ function migrateSave(player, meta) {
 function buildSaveData() {
   try { syncCharState(); } catch (e) {}
   try { achEnsure(); } catch (e) {}
-  return { level: clamp(Math.floor(+S.player.level) || 1, 1, 999), exp: S.player.exp, col: S.player.col, kills: S.player.kills, floor: S.player.floor, unlocked: S.player.unlocked, equip: S.player.equip, bag: S.player.bag, lost: S.player.lost, cleared: S.player.cleared, hp: Math.ceil(S.player.hp), scene: S.player.scene, poison: S.player.poison || 0, hot: S.player.hot || 0, chestOpened: S.player.chestOpened || {}, bossCleared: S.player.bossCleared || {}, mazeSeeds: S.player.mazeSeeds || {}, stats: S.player.stats, freePoints: S.player.freePoints || 0, upgrades: S.player.upgrades || {}, permHp: S.player.permHp || 0, unlockedChars: S.player.unlockedChars || ["NOVICE"], deadChars: S.player.deadChars || [], leaderId: S.player.leaderId || "NOVICE", partnerId: S.player.partnerId || null, partnerHp: S.partner ? Math.ceil(S.partner.hp) : S.player._partnerHp != null ? S.player._partnerHp : null, partnerDown: S.partner ? !!S.partner.down : !!S.player._partnerDown, switchCd: S.player.switchCd || 0, ultCd: S.player.ultCd || 0, playerName: S.player.playerName || "無名轉生者", capeColor: S.player.capeColor || "deepBlue", hasSeenIntro: !!S.player.hasSeenIntro, hasSeenFieldGuide: !!S.player.hasSeenFieldGuide, dualBlades: !!S.player.dualBlades, npcInfoIntel: S.player.npcInfoIntel || {}, npcInfoQuests: S.player.npcInfoQuests || {}, npcInfoUnlockedFloors: S.player.npcInfoUnlockedFloors || [], npcInfoUnlocked: !!S.player.npcInfoUnlocked, charStates: S.player.charStates || {}, title: S.player.title || null, hasSeenGuide: !!S.player.hasSeenGuide, tutorialQ0: S.player.tutorialQ0 || null, rapierMet: !!S.player.rapierMet, mainQuests: S.player.mainQuests || {}, bondStories: S.player.bondStories || {}, sideQuests: S.player.sideQuests || {}, storyReadFlags: S.player.storyReadFlags || {}, storyFlags: S.player.storyFlags || {}, endingSeen: !!S.player.endingSeen, starburst16: !!S.player.starburst16, blackBladePlus20: !!S.player.blackBladePlus20, teamUnlocked: !!S.player.teamUnlocked, medalPity: S.player.medalPity || {}, storyLines: S.player.storyLines || {}, miracleBattleUsed: S.player.miracleBattleUsed || 0, floorDeaths: S.player.floorDeaths || {}, achievements: S.player.achievements || {}, titles: S.player.titles || [], achStats: S.player.achStats || {}, bossMaxHit: S.player.bossMaxHit || {}, _earlySupportGranted: !!S.player._earlySupportGranted, groundDrops: S.groundDrops.filter((d) => rarityOf(d.itemId) === "gold"), duduGift220: S.player.duduGift220 || null, guild: S.player.guild || { name:"緋紅誓約", palette:"crimson_white" }, contractFlags: S.player.contractFlags || {}, floorTrial: S.player.floorTrial || {}, version31: "3-1", name: S.player.name || S.player.playerName || "轉生者", onboarding: S.player.onboarding || { step: "DONE", introChoice: null }, version33: "3-3", newYearQuest: S.player.newYearQuest || { stage: 0, seed: null, card: false, unlocked: false, equipped: false, spots: {}, lastFortuneDate: null, lastFortune: null }, eventNewYear: (() => { const _q36 = S.player.newYearQuest || {}; const _st36 = Math.max(0, Math.min(6, Math.floor(+_q36.stage) || 0)); const _un36 = !!_q36.unlocked || _st36 >= 6; return { hasInvitationCard: !!_q36.card || _st36 > 0, cardPrice: 2027, currentStage: _un36 ? 6 : _st36, completedStages: _un36 ? [1,2,3,4,5] : Array.from({ length: Math.max(0, Math.min(5, _st36 - 1)) }, (_, i) => i + 1), stagePositions: _q36.spots || {}, outfitUnlocked: _un36, equippedOutfit: _q36.equipped && _un36 ? "new_year" : "default", lastFortuneDate: typeof _q36.lastFortuneDate === "string" ? _q36.lastFortuneDate : null }; })() }; /* 3-5/3-6 新年任務+eventNewYear */ /* 3-3 開場狀態 */ /* 2-20 嘟嘟贈禮日期/次數 */
+  return { level: clamp(Math.floor(+S.player.level) || 1, 1, 999), exp: S.player.exp, col: S.player.col, kills: S.player.kills, floor: S.player.floor, unlocked: S.player.unlocked, equip: S.player.equip, bag: S.player.bag, lost: S.player.lost, cleared: S.player.cleared, hp: Math.ceil(S.player.hp), scene: S.player.scene, poison: S.player.poison || 0, hot: S.player.hot || 0, chestOpened: S.player.chestOpened || {}, bossCleared: S.player.bossCleared || {}, mazeSeeds: S.player.mazeSeeds || {}, stats: S.player.stats, freePoints: S.player.freePoints || 0, upgrades: S.player.upgrades || {}, permHp: S.player.permHp || 0, unlockedChars: S.player.unlockedChars || ["NOVICE"], deadChars: S.player.deadChars || [], leaderId: S.player.leaderId || "NOVICE", partnerId: S.player.partnerId || null, partnerHp: S.partner ? Math.ceil(S.partner.hp) : S.player._partnerHp != null ? S.player._partnerHp : null, partnerDown: S.partner ? !!S.partner.down : !!S.player._partnerDown, switchCd: S.player.switchCd || 0, ultCd: S.player.ultCd || 0, playerName: S.player.playerName || "無名轉生者", capeColor: S.player.capeColor || "deepBlue", hasSeenIntro: !!S.player.hasSeenIntro, hasSeenFieldGuide: !!S.player.hasSeenFieldGuide, dualBlades: !!S.player.dualBlades, npcInfoIntel: S.player.npcInfoIntel || {}, npcInfoQuests: S.player.npcInfoQuests || {}, npcInfoUnlockedFloors: S.player.npcInfoUnlockedFloors || [], npcInfoUnlocked: !!S.player.npcInfoUnlocked, charStates: S.player.charStates || {}, title: S.player.title || null, hasSeenGuide: !!S.player.hasSeenGuide, tutorialQ0: S.player.tutorialQ0 || null, rapierMet: !!S.player.rapierMet, mainQuests: S.player.mainQuests || {}, bondStories: S.player.bondStories || {}, sideQuests: S.player.sideQuests || {}, storyReadFlags: S.player.storyReadFlags || {}, storyFlags: S.player.storyFlags || {}, endingSeen: !!S.player.endingSeen, starburst16: !!S.player.starburst16, blackBladePlus20: !!S.player.blackBladePlus20, teamUnlocked: !!S.player.teamUnlocked, medalPity: S.player.medalPity || {}, storyLines: S.player.storyLines || {}, miracleBattleUsed: S.player.miracleBattleUsed || 0, floorDeaths: S.player.floorDeaths || {}, achievements: S.player.achievements || {}, titles: S.player.titles || [], achStats: S.player.achStats || {}, bossMaxHit: S.player.bossMaxHit || {}, _earlySupportGranted: !!S.player._earlySupportGranted, groundDrops: S.groundDrops.filter((d) => rarityOf(d.itemId) === "gold"), duduGift220: S.player.duduGift220 || null, guild: S.player.guild || { name:"緋紅誓約", palette:"crimson_white" }, contractFlags: S.player.contractFlags || {}, floorTrial: S.player.floorTrial || {}, version31: "3-1", name: S.player.name || S.player.playerName || "轉生者", onboarding: S.player.onboarding || { step: "DONE", introChoice: null }, version33: "3-3", newYearQuest: S.player.newYearQuest || { stage: 0, seed: null, card: false, unlocked: false, equipped: false, spots: {}, lastFortuneDate: null, lastFortune: null }, eventNewYear: (() => { const _q36 = S.player.newYearQuest || {}; const _st36 = Math.max(0, Math.min(6, Math.floor(+_q36.stage) || 0)); const _un36 = !!_q36.unlocked || _st36 >= 6; return { hasInvitationCard: !!_q36.card || _st36 > 0, cardPrice: 2027, currentStage: _un36 ? 6 : _st36, completedStages: _un36 ? [1,2,3,4,5] : Array.from({ length: Math.max(0, Math.min(5, _st36 - 1)) }, (_, i) => i + 1), stagePositions: _q36.spots || {}, outfitUnlocked: _un36, equippedOutfit: _q36.equipped && _un36 ? "new_year" : "default", lastFortuneDate: typeof _q36.lastFortuneDate === "string" ? _q36.lastFortuneDate : null }; })(), album: S.player.album || { unlockedIds: [], unlockDates: {}, selectedCoverId: null }, prayerQuestStep: S.player.prayerQuestStep || 0, prayerWish: S.player.prayerWish || null, shioriPhotoReady: !!S.player.shioriPhotoReady, quest_prayer_photo_2027: { id: "quest_prayer_photo_2027", step: S.player.prayerQuestStep || 0, wish: S.player.prayerWish || null, shioriPhotoReady: !!S.player.shioriPhotoReady, done: (S.player.prayerQuestStep || 0) >= 4 } }; /* 3-5/3-6 新年任務+eventNewYear;3-6-8 相簿/祈願支線 */ /* 3-3 開場狀態 */ /* 2-20 嘟嘟贈禮日期/次數 */
 }
 function _saveEnvelopeMeta(raw) {
   try {
@@ -1142,6 +1171,9 @@ function anim31Entries() {
   for (const _b36 of ["pauline","abby","ariel","elly","tina","vicky","apple"])
     for (const _k36 of ["run","attack"]) out.push(["anim:ny_"+_k36+"_"+_b36+"_sheet", { src: "./assets/events/new_year_3_6/ny_"+_k36+"_"+_b36+"_sheet.png", scale: 1, offsetY: 0, flipDefault: false }]);
   out.push(["anim:ny_fairy_fly_sheet", { src: "./assets/events/new_year_3_6/ny_fairy_fly_sheet.png", scale: 1, offsetY: 0, flipDefault: false }]);
+  /* 3-6-8 男主新年裝跑/攻三幀 sheet(單格192x256)+小全身待機,預載 fallback 不破圖 */
+  for (const _k368 of ["run","attack"]) out.push(["anim:ny_"+_k368+"_hero_sheet", { src: "./assets/events/new_year_3_6/ny_"+_k368+"_hero_sheet.png", scale: 1, offsetY: 0, flipDefault: false }]);
+  out.push(["anim:ny_hero_full_sm", { src: "./assets/events/new_year_3_6/ny_hero_full_sm.png", scale: 1, offsetY: 0, flipDefault: false }]);
   /* 3-6-1 祈願少女走路三幀 sheet＋小全身待機 */
   out.push(["anim:ny_pray_walk_sheet", { src: "./assets/events/new_year_3_6/ny_pray_walk_sheet.png", scale: 1, offsetY: 0, flipDefault: false }]);
   out.push(["anim:ny_pray_full_sm", { src: "./assets/events/new_year_3_6/ny_pray_full_sm.png", scale: 1, offsetY: 0, flipDefault: false }]);
@@ -1169,6 +1201,44 @@ function nySheetFrame36(sheetName, frameIdx) { /* 3-6 sheet 單格192x256切幀�
   }
   return _nySheetCache36[key];
 }
+/* ===== 3-6-4 NPC 多幀走路補齊 =====
+   檢查結論(真引擎 drawImage 幀記錄,見 DV/precheck364):主城一般NPC已有 walk1/2 二幀@3fps、
+   女主/劇情/羈絆 run1-3 三幀(1-2-3-2)@3fps、小緋 fly 三幀@6fps、祈願 walk 三幀@4fps、嘟嘟 walk二幀/roll四幀@6fps。
+   缺口:(a)黑咲玲奈 admin 無走幀素材且不在徘徊名單;(b)野外/迷宮劇情NPC徘徊僅限主城,永遠靜止單幀
+   (gameplay updateNpcWander31 修);(c)缺圖模板/proc 女主走動時腿部無幀(滑行);
+   (d)走幀素材未載入完成前走動滑行。
+   修法:synthWalk364 以既有待機圖合成三幀(微傾+上浮+裙擺位移,腳底條帶不位移=腳底對齊),
+   繼承原圖 alpha 內容框故 BOX363 contain 寬高框/腳底/中心與待機完全一致;序列 0-1-2-1@3fps NPC步頻,
+   停下回待機、左右翻面沿用 npcDrawRect faceX。不改數值/冷卻/bbh_ key/CRC32/migrate。 */
+var WALK364 = { npcFps: 3, synthFrames: 3, seq: [0,1,2,1] };
+function recordWalk364(kind, info) { /* DV 量測:實際繪製幀/步頻/朝向(同 recordHeight362 層級) */
+  if (!kind) return;
+  S._walk364 = S._walk364 || {};
+  S._walk364[kind] = Object.assign({}, S._walk364[kind], info, { t: S.time });
+}
+function synthWalk364(img, phase, tag) { /* 待機圖合成走路幀:水平條帶位移(頭傾/裙擺),腳底不動 */
+  if (!img) return null;
+  const iw = img.naturalWidth || img.width || 0, ih = img.naturalHeight || img.height || 0;
+  if (!iw || !ih) return null;
+  if (!img._synth364) img._synth364 = [null, null, null];
+  const ph = ((phase % 3) + 3) % 3;
+  if (img._synth364[ph]) return img._synth364[ph];
+  const c = document.createElement("canvas"); c.width = iw; c.height = ih;
+  const g = c.getContext("2d");
+  const lean = [-1, 0, 1][ph], lift = [0, -ih * 0.016, 0][ph]; /* 中幀上浮( passing pose ),腳底條帶除外 */
+  const strip = Math.max(4, Math.round(ih / 32));
+  for (let y = 0; y < ih; y += strip) {
+    const v = y / ih; /* 0頭頂..1腳底 */
+    const headShift = lean * iw * 0.045 * Math.max(0, 1 - v / 0.72); /* 微傾:越靠頭位移越大,腰下歸零 */
+    const skirtShift = -lean * iw * 0.035 * Math.min(1, Math.max(0, (v - 0.55) / 0.3)) * (v > 0.93 ? 0 : 1); /* 裙擺反向擺,腳底條帶不位移 */
+    const dy = v > 0.93 ? 0 : lift * Math.min(1, (0.93 - v) / 0.25);
+    g.drawImage(img, 0, y, iw, strip + 1, headShift + skirtShift, y + dy, iw, strip + 1);
+  }
+  c._box362 = contentBox362(img); /* 繼承原圖內容框:BOX363 框/腳底/中心與待機一致 */
+  c._walk364tag = "synth364_" + (tag || "npc") + "_" + ph;
+  img._synth364[ph] = c;
+  return c;
+}
 function nyEquipped36() { return !!(S.player && S.player.newYearQuest && S.player.newYearQuest.equipped); }
 var NY_HERO36 = ["pauline","abby","ariel","elly","tina","vicky","apple"];
 function anim31Track(e) {
@@ -1184,6 +1254,11 @@ function anim31HeroImg(e,id,isPlayer) {
   const tr=anim31Track(e);
   const atk = !(e.down) && (isPlayer ? (S.player.swing>0||S.player.state==="sonicDash"||S.player.state==="sonicWindup") : (e.swing>0||e.atkCd>0.25));
   /* 3-6 穿新年套裝：隊長/搭檔女主跑/攻改播 ny sheet 三幀，待機用 ny_full_sm；未載入 fallback 既有幀不破圖 */
+  if (nyEquipped36() && base === "captain") { /* 3-6-8 男主穿新年套裝:跑/攻播 ny_hero 三幀、待機小全身;未載入 fallback 既有幀 */
+    if (atk) { const _fr368 = nySheetFrame36("ny_attack_hero_sheet", Math.floor(S.time*10)%3); if (_fr368) return _fr368; }
+    else if (tr.moving) { const _fr368 = nySheetFrame36("ny_run_hero_sheet", [0,1,2,1][Math.floor(S.time*4)%4]); if (_fr368) return _fr368; }
+    else { const _idle368 = anim31Img("ny_hero_full_sm"); if (_idle368) { _idle368._nyAspect36 = 384/576; return _idle368; } }
+  }
   if (nyEquipped36() && NY_HERO36.includes(base)) {
     if (atk) { const _fr36 = nySheetFrame36("ny_attack_"+base+"_sheet", Math.floor(S.time*10)%3); if (_fr36) return _fr36; }
     else if (tr.moving) { const _fr36 = nySheetFrame36("ny_run_"+base+"_sheet", [0,1,2,1][Math.floor(S.time*4)%4]); if (_fr36) return _fr36; }
@@ -1402,14 +1477,98 @@ function drawSpriteBaseline(rect) {
   ctx.restore();
   return true;
 }
+
+/* ===== 3-6-2 NPC/主角小圖高度對齊 =====
+   根因:舊版以圖片方框等高繪製(NPC 68*scale/主角72/搭檔67.5),但各圖 alpha
+   內容佔比與寬度差異大(小緋內容75.8px寬幅、祈願84.9px、一般NPC63.5px窄幅、
+   程序繪圖主角僅約51px),視覺高度落差明顯。
+   修法:以 alpha 內容框為準統一「內容顯示高度」與腳底基準線(footY=cy),
+   內容中心對齊 cx;名牌貼內容頭頂上方8px。依角色設定微差:
+   成人NPC/搭檔68、主角70、星野栞70(窄幅偏小放大)、黑咲玲奈70、
+   祈願少女66、小緋小精靈60(略小但不可過大)、嘟嘟32(吉祥物較小)。
+   不改數值/冷卻/存檔key/CRC32。 */
+var HEIGHT362 = { npcDefault: 68, player: 70, partner: 68, dudu: 32,
+  npc: { gate: 70, admin: 70, nyPray361: 66, xiaofeiMerchant: 60, xiaofeiQuest: 60, xiaofeiTeaser36: 60 } };
+function npcTarget362(kind) {
+  if (kind === "nyMemorial36") return null; /* 紀念牌圖示非人物,不套人物高度 */
+  return HEIGHT362.npc[kind] || HEIGHT362.npcDefault;
+}
+/* ===== 3-6-3 NPC/主角小圖左右寬度統一(contain 統一寬高框) =====
+   成人統一框寬48px(主角48x70/搭檔與成人NPC48x68/星野栞與黑咲玲奈48x70/祈願48x66),
+   小緋40x60、嘟嘟40x32(依設定略小)。alpha 內容框等比縮放取 min(寬比,高比):
+   寬先到界者內容寬=框寬、高先到界者內容高=框高,永不拉伸變形;
+   水平以內容中心對齊 cx、腳底基準線內容底=footY,名牌貼實際內容頭頂。
+   內容框改 alpha>80:主角/星璃/古賀遙原圖有淡光暈(alpha<=80)把框撐成寬高比0.92~0.96,
+   以身體實體框(0.46~0.66)量測才不會把人壓扁;其餘圖 alpha 為硬邊,量測不變。
+   註:成人內容寬高比實測0.28~0.66,等比+高度68~70下窄幅者內容寬必然<48,
+   統一的是「框寬上限與到界邊」,寬幅者(主角/祈願/小緋/動畫幀)收斂至同一框寬。
+   不改數值/冷卻/存檔key/CRC32/migrate。 */
+var BOX363 = { adultW: 48, xiaofeiW: 40, duduW: 40, prayW365: 37 }; /* 3-6-5 祈願少女小圖框寬48->37(高66維持,水平輕壓) */
+function boxW363(kind) {
+  if (kind === "nyPray361") return BOX363.prayW365; /* 3-6-5 */
+  if (kind === "xiaofeiMerchant" || kind === "xiaofeiQuest" || kind === "xiaofeiTeaser36") return BOX363.xiaofeiW;
+  if (kind === "dudu") return BOX363.duduW;
+  return BOX363.adultW;
+}
+function contentBox362(img) { /* alpha>80 身體內容框(每圖快取一次;sheet切幀canvas亦可) */
+  if (!img) return null;
+  if (img._box362) return img._box362;
+  const iw = img.naturalWidth || img.width || 0, ih = img.naturalHeight || img.height || 0;
+  if (!iw || !ih) return null;
+  let box = null;
+  try {
+    const c = document.createElement("canvas"); c.width = iw; c.height = ih;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, iw, ih).data;
+    let top = ih, bottom = -1, left = iw, right = -1;
+    for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) {
+      if (d[(y * iw + x) * 4 + 3] > 80) { /* 3-6-3:排除淡光暈 */
+        if (y < top) top = y; if (y > bottom) bottom = y;
+        if (x < left) left = x; if (x > right) right = x;
+      }
+    }
+    if (bottom >= 0) box = { top, left, bottom: bottom + 1, right: right + 1,
+      hFrac: (bottom + 1 - top) / ih, wFrac: (right + 1 - left) / iw, footFrac: (bottom + 1) / ih,
+      cxFrac: (left + right + 1) / 2 / iw, aspect: iw / ih,
+      cAspect: (right + 1 - left) / (bottom + 1 - top) };
+  } catch (e) { box = null; }
+  if (!box) box = { top: ih * 0.055, left: iw * 0.3, bottom: ih * 0.988, right: iw * 0.7,
+    hFrac: 0.934, wFrac: 0.4, footFrac: 0.988, cxFrac: 0.5, aspect: iw / ih, cAspect: 0.4 * iw / (0.934 * ih) };
+  img._box362 = box;
+  return box;
+}
+function rectFor363(img, targetH, targetW, cx, footY, flip) { /* 3-6-3 contain:內容等比縮入 targetW x targetH 框,底=footY、中心=cx */
+  const b = contentBox362(img);
+  const iw = img.naturalWidth || img.width || 0, ih = img.naturalHeight || img.height || 0;
+  const cw = Math.max(1, b.right - b.left), ch = Math.max(1, b.bottom - b.top);
+  const scale = Math.min(targetH / ch, targetW / cw); /* 取 min 比例,寬或高先到界 */
+  const w = iw * scale, h = ih * scale;
+  const contentW = cw * scale, contentH = ch * scale;
+  return { x: cx - w * b.cxFrac, y: footY - h * b.footFrac, w, h,
+    anchorX: cx, anchorY: footY, flip: !!flip,
+    contentTop: footY - contentH, contentH, contentW, footY, target362: targetH,
+    boxW363: targetW, boxH363: targetH, scale363: scale,
+    bound363: targetW / cw <= targetH / ch ? "width" : "height",
+    cAspect363: cw / ch, cx363: cx };
+}
+function rectFor362(img, target, cx, footY, flip) { /* 相容舊呼叫:成人框寬48 contain */
+  return rectFor363(img, target, BOX363.adultW, cx, footY, flip);
+}
+function recordHeight362(key, info) { /* DV 量測:實際繪製的內容高/頭頂/腳底/名牌間距 */
+  if (!key) return;
+  S._height362 = S._height362 || {};
+  S._height362[key] = Object.assign({}, S._height362[key], info);
+}
 function drawHero(e, id, r, isPlayer, cx, cy) {
   const down = e.down || isPlayer && S.player.dead;
   const st0 = CHAR_STYLE[id] || CHAR_STYLE.NOVICE;
   const st = down ? { cape: "#4a4a52", body: "#6a6a72", trim: "#9a9aa2", weapon: "#8a8a92", kind: st0.kind } : isPlayer && CAPE_COLORS[S.player.capeColor] ? Object.assign({}, st0, { cape: CAPE_COLORS[S.player.capeColor].hex }) : st0, flash = e.flash > 0;
   const _scfg = charSpriteConfig(id), _simg = heroArtEnabled106() ? (anim31HeroImg(e,id,isPlayer) || SpriteAssets.getChar(id)) : null; /* 3-1 三幀 */ /* 10-6 關閉走下方 CHAR_STYLE 幾何繪製 */
   if (_simg && _scfg) {
-    const _down = e.down || isPlayer && S.player.dead, _bob = _down ? 0 : Math.sin(S.time * 9 + (e.x + e.y) * 2) * 1.6, _rect = spriteDrawRect(e, _scfg, r, cx, cy - (e.z || 0) * 40 + _bob, "char");
-    if (_simg._nyAspect36) { _rect.w = _rect.h * _simg._nyAspect36; _rect.x = cx - _rect.w / 2; } /* 3-6 sheet/full_sm 非方形，避免壓扁 */
+    const _down = e.down || isPlayer && S.player.dead, _bob = _down ? 0 : Math.sin(S.time * 9 + (e.x + e.y) * 2) * 1.6;
+    /* 3-6-3:contain 統一框(主角48x70/搭檔48x68,跑/攻幀同框)、腳底貼 cy+bob、內容中心對齊 cx */
+    const _rect = rectFor363(_simg, isPlayer ? HEIGHT362.player : HEIGHT362.partner, BOX363.adultW, cx, cy - (e.z || 0) * 40 + _bob, spriteFlip(e, _scfg));
     ctx.save();
     if (_down)
       ctx.globalAlpha = 0.65;
@@ -1441,12 +1600,22 @@ function drawHero(e, id, r, isPlayer, cx, cy) {
     }
     return _rect;
   }
-  const wide = id === "PARTNER_MERCHANT_AXE" ? 1.25 : 1, bob = down ? 0 : Math.sin(S.time * 9 + (e.x + e.y) * 2) * 1.6, by = cy - r * 1.35 - (e.z || 0) * 40 + bob;
+  const wide = id === "PARTNER_MERCHANT_AXE" ? 1.25 : 1,
+    bob = down ? 0 : (e._walk364Phase != null && e._walk364Phase >= 0 ? [0, -2.2, 0, -2.2][e._walk364Phase]
+      : Math.sin(S.time * 9 + (e.x + e.y) * 2) * 1.6), /* 3-6-4 proc NPC 走路步頻上浮,停下回待機呼吸 */
+    by = cy - r * 1.35 - (e.z || 0) * 40 + bob;
+  /* 3-6-3:程序繪圖同 contain 框(原高約3.07r+2、原寬2r*wide),以腳底(cx,cy)為原點等比縮放取 min(高比,寬比48) */
+  const _target362 = isPlayer ? HEIGHT362.player : HEIGHT362.partner;
+  const _k362 = Math.min(_target362 / (r * 3.07 + 2), BOX363.adultW / (r * 2 * wide));
+  const _contentH363 = (r * 3.07 + 2) * _k362, _contentW363 = r * 2 * wide * _k362;
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(_k362, _k362); ctx.translate(-cx, -cy);
   const fx = Math.cos(e.face), fy = Math.sin(e.face);
   if (id === "PARTNER_RAPIER" && !flash && !down)
     for (let i = 1;i <= 3; i++)
       ell(cx - fx * i * 9, by + fy * i * 4, r * 0.8 * wide, r * 0.95, "rgba(255,140,190," + (0.28 - i * 0.07) + ")");
-  const sway = Math.sin(S.time * 7 + (e.x - e.y) * 3) * 5 - (e.vx || 0) * 2;
+  const _wph364 = e._walk364Phase != null ? e._walk364Phase
+    : (anim31Track(e).moving ? Math.floor(S.time * 4) % 4 : -1); /* 3-6-4 proc 走路三相位(主角/搭檔@4fps、NPC@3fps傳入) */
+  const sway = (_wph364 >= 0 ? [-5, 0, 5, 0][_wph364] : Math.sin(S.time * 7 + (e.x - e.y) * 3) * 5) - (e.vx || 0) * 2;
   ctx.strokeStyle = flash ? "#fff" : down ? "rgba(140,140,150,.5)" : "rgba(0,229,255,.55)";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -1494,6 +1663,12 @@ function drawHero(e, id, r, isPlayer, cx, cy) {
     line(cx - r * wide, by - r * 0.5, cx + r * wide, by - r * 0.5, st.trim, 3);
     circ(cx, by - r * 0.1, 4, st.trim);
   }
+  ctx.restore();
+  return { x: cx - _contentW363 / 2, y: cy - _contentH363 + bob * _k362, w: _contentW363, h: _contentH363,
+    anchorX: cx, anchorY: cy, contentTop: cy - _contentH363 + bob * _k362, contentH: _contentH363,
+    contentW: _contentW363, boxW363: BOX363.adultW, boxH363: _target362,
+    bound363: _contentW363 >= BOX363.adultW - 0.01 ? "width" : "height", cx363: cx,
+    footY: cy, target362: _target362, proc362: true };
 }
 function drawMonsterArt(e, r, cx, cy) {
   const id = e.cfg.id, flash = e.flash > 0, F = (c) => flash ? "#fff" : c, bob = Math.sin(S.time * 8 + e.x * 3 + e.y) * 2;
@@ -1974,11 +2149,21 @@ function drawEntity(e, color, r, label, isPlayer) {
   if (label) {
     const _isHero1062 = isPlayer || (S.partner && e === S.partner);
     if (_isHero1062) { /* 10-6-2 隊長/搭檔名牌在全身小圖上方、底邊與小圖頂邊留 8px 間距完全不蓋小圖（兩態）；NPC/怪物走原偏移不動 */
-      const _spriteTop1062 = _heroRect1062 && typeof _heroRect1062.y === "number" ? _heroRect1062.y : cy - r * 3.07 - 4 - (e.z || 0) * 40; /* 透明圖=sprite rect 頂邊；程式繪圖=髮頂(by-r*1.72,by=cy-r*1.35+bob)再扣 bob/武器最高點保守 4px */
+      const _spriteTop1062 = _heroRect1062 && typeof _heroRect1062.contentTop === "number" ? _heroRect1062.contentTop : _heroRect1062 && typeof _heroRect1062.y === "number" ? _heroRect1062.y : cy - (isPlayer ? HEIGHT362.player : HEIGHT362.partner) - (e.z || 0) * 40; /* 3-6-2:名牌貼內容頭頂(非圖片方框頂) */
       const _labelCy1062 = _spriteTop1062 - 8 - 4; /* 名牌 Pill 底邊=cy+4，故底邊距小圖頂邊恰 8px（避讓只會再往上） */
       const _drawn1062 = drawLabel(label, cx, _labelCy1062, "#ffffff", 12);
       S._heroLabel1062 = S._heroLabel1062 || {};
-      S._heroLabel1062[isPlayer ? "player" : "partner"] = { text: label, spriteTop: _spriteTop1062, labelBottom: _drawn1062 ? _drawn1062.bottom : null, gap: _drawn1062 ? _spriteTop1062 - _drawn1062.bottom : null, mode: _heroRect1062 ? "sprite" : "proc", drawn: !!_drawn1062 };
+      S._heroLabel1062[isPlayer ? "player" : "partner"] = { text: label, spriteTop: _spriteTop1062, labelBottom: _drawn1062 ? _drawn1062.bottom : null, gap: _drawn1062 ? _spriteTop1062 - _drawn1062.bottom : null, mode: _heroRect1062 && _heroRect1062.proc362 ? "proc" : "sprite", drawn: !!_drawn1062 };
+      recordHeight362(isPlayer ? "player" : "partner", { label, target: isPlayer ? HEIGHT362.player : HEIGHT362.partner,
+        contentH: _heroRect1062 ? _heroRect1062.contentH : null,
+        contentW: _heroRect1062 ? _heroRect1062.contentW : null,
+        boxW: _heroRect1062 ? _heroRect1062.boxW363 : null, boxH: _heroRect1062 ? _heroRect1062.boxH363 : null,
+        bound: _heroRect1062 ? _heroRect1062.bound363 : null,
+        centerGap: _heroRect1062 && _heroRect1062.cx363 != null ? _heroRect1062.cx363 - cx : null,
+        contentTop: _spriteTop1062,
+        footY: _heroRect1062 ? _heroRect1062.footY : cy, cy, footGap: _heroRect1062 ? _heroRect1062.footY - cy : null,
+        labelBottom: _drawn1062 ? _drawn1062.bottom : null, labelGap: _drawn1062 ? _spriteTop1062 - _drawn1062.bottom : null,
+        mode: _heroRect1062 && _heroRect1062.proc362 ? "proc" : "sprite" });
     } else drawLabel(label, cx, cy - r * 2.6 - (e.z || 0) * 40, "#ffffff", 12); /* 10-4-6 A2：高對比名牌 Pill＋避讓（怪物/NPC 不變） */
   }
 }
@@ -1996,36 +2181,79 @@ function npcSpriteFor(p) {
   }
   return null;
 }
-function npcDrawRect(p, cfg, cx, cy) {
+function npcDrawRect(p, cfg, cx, cy, img) {
+  const flip = (p._w31 && p._w31.faceX<0) ? !(cfg && cfg.flipDefault) : !!(cfg && cfg.flipDefault); /* 3-1 NPC朝向 */
+  const target = npcTarget362(p && p.kind);
+  if (target && img) {
+    if (p && p.kind === "nyPray361") { /* 3-6-5 祈願:先以48x66 contain取高66,再水平輕壓至內容寬37(壓縮比約0.82,不過度變形),中心/腳底/名牌不變 */
+      const _r365 = rectFor363(img, target, BOX363.adultW, cx, cy + (cfg && cfg.offsetY || 0), flip);
+      const _f365 = Math.min(1, BOX363.prayW365 / Math.max(1, _r365.contentW));
+      _r365.x = cx - (cx - _r365.x) * _f365; _r365.w *= _f365;
+      _r365.contentW = _r365.contentW * _f365; _r365.boxW363 = BOX363.prayW365;
+      _r365.bound363 = "width-squeeze365"; _r365.squeeze365 = _f365;
+      return _r365;
+    }
+    return rectFor363(img, target, boxW363(p && p.kind), cx, cy + (cfg && cfg.offsetY || 0), flip); /* 3-6-3 contain 統一框/腳底/中心對齊 */
+  }
+  if (target) { /* 無圖估算:以估計內容寬高比 contain 入框(一般NPC0.36/祈願0.68/小緋0.83) */
+    const _bw = boxW363(p && p.kind);
+    const _ca = p.kind === "nyPray361" ? 0.68 : target === 60 ? 0.83 : 0.36;
+    const _ch = p.kind === "nyPray361" ? target : Math.min(target, _bw / _ca), _cw = p.kind === "nyPray361" ? _bw : _ch * _ca; /* 3-6-5 祈願估算:寬37高66 */
+    const h = _ch / 0.934, w = h; /* 方框圖估算 */
+    return { x: cx - w / 2, y: cy - h * 0.988, w, h, anchorX: cx, anchorY: cy, flip,
+      contentTop: cy - _ch, contentH: _ch, contentW: _cw, boxW363: _bw, boxH363: target,
+      bound363: _cw >= _bw - 0.01 ? "width" : "height", cx363: cx,
+      footY: cy, target362: target };
+  }
   const w = 68 * (cfg && cfg.scale || 1), h = w, anchorY = cy + (cfg && cfg.offsetY || 0);
-  return { x: cx - w / 2, y: anchorY - h, w, h, anchorX: cx, anchorY, flip: (p._w31 && p._w31.faceX<0) ? !(cfg && cfg.flipDefault) : !!(cfg && cfg.flipDefault) }; /* 3-1 NPC朝向 */
+  return { x: cx - w / 2, y: anchorY - h, w, h, anchorX: cx, anchorY, flip };
 }
 function drawNpcProp(p) {
   const s = worldToScreen(p.x, p.y), cx = s.x + S.W / 2 + S.cam.x, cy = s.y + S.H / 2 + S.cam.y;
   const sp = npcSpriteFor(p);
   if (sp && sp.img && sp.cfg) {
-    /* 3-1 NPC二幀走路 */
-    if (p._w31 && p._w31.moving) { /* 3-2 走動幀：一般NPC二幀、女主/劇情NPC用主角跑幀序列 1-2-3-2 */
+    /* 3-1 NPC二幀走路;3-6-4 補齊:無走幀素材(admin)/素材未載入時以待機圖合成三幀,並記錄實際幀 */
+    const _moving364 = !!(p._w31 && p._w31.moving);
+    let _frame364 = "idle", _fps364 = 0, _frames364 = 1;
+    if (_moving364) { /* 3-2 走動幀：一般NPC二幀、女主/劇情NPC用主角跑幀序列 1-2-3-2 */
       const _m31 = String(sp.cfg.src||"").match(/(npc_[a-z_]+)\.png$/);
-      let _wi31 = _m31 ? anim31Img(_m31[1]+"_walk"+(1+Math.floor(S.time*3+ /* 3-3 NPC走幀慢兩倍 6->3fps */(p._w31.hx+p._w31.hy))%2)) : null;
-      if (!_wi31 && sp.charId) { const _b32 = ANIM31_HERO[charSpriteKey(sp.charId)] || ANIM31_HERO[sp.charId]; if (_b32) _wi31 = anim31Img(_b32+"_run"+[1,2,3,2][Math.floor(S.time*3)%4] /* 3-3 NPC女主跑幀慢兩倍 */); }
+      const _wn364 = _m31 ? 1+Math.floor(S.time*3+ /* 3-3 NPC走幀慢兩倍 6->3fps */(p._w31.hx+p._w31.hy))%2 : 0;
+      let _wi31 = _m31 ? anim31Img(_m31[1]+"_walk"+_wn364) : null;
+      if (_wi31) { _frame364 = "walk"+_wn364; _fps364 = 3; _frames364 = 2; }
+      if (!_wi31 && sp.charId) { const _b32 = ANIM31_HERO[charSpriteKey(sp.charId)] || ANIM31_HERO[sp.charId];
+        const _rn364 = [1,2,3,2][Math.floor(S.time*3)%4];
+        if (_b32) _wi31 = anim31Img(_b32+"_run"+_rn364 /* 3-3 NPC女主跑幀慢兩倍 */);
+        if (_wi31) { _frame364 = "run"+_rn364; _fps364 = 3; _frames364 = 3; } }
+      if (!_wi31 && p.kind !== "xiaofeiMerchant" && p.kind !== "xiaofeiQuest" && p.kind !== "xiaofeiTeaser36" && p.kind !== "nyPray361") {
+        const _sp364 = WALK364.seq[Math.floor(S.time*WALK364.npcFps+(p._w31.hx+p._w31.hy))%4]; /* 3-6-4 合成三幀 0-1-2-1@3fps */
+        _wi31 = synthWalk364(sp.img, _sp364, p.kind);
+        if (_wi31) { _frame364 = "synth"+_sp364; _fps364 = WALK364.npcFps; _frames364 = 3; }
+      }
       if (_wi31) sp.img = _wi31;
     }
-    const rect = npcDrawRect(p, sp.cfg, cx, cy);
+    const _xf35 = p.kind === "xiaofeiMerchant" || p.kind === "xiaofeiQuest" || p.kind === "xiaofeiTeaser36"; /* 3-5/3-6 小緋：浮空＋fly sheet 扇翼 */
+    if (_xf35) { const _ff364 = Math.floor(S.time*6)%3; const _fly36 = nySheetFrame36("ny_fairy_fly_sheet", _ff364);
+      if (_fly36) { sp.img = _fly36; _frame364 = "fly"+_ff364; _fps364 = 6; _frames364 = 3; }
+      else if (_moving364) { const _sp364 = WALK364.seq[Math.floor(S.time*WALK364.npcFps)%4];
+        const _sy364 = synthWalk364(sp.img, _sp364, p.kind);
+        if (_sy364) { sp.img = _sy364; _frame364 = "synth"+_sp364; _fps364 = WALK364.npcFps; _frames364 = 3; } } }
+    if (p.kind === "nyPray361") { /* 3-6-1 祈願少女：巡邏走路三幀(0-1-2-1,4fps)＋左右翻面(rect.flip)，停頓待機小全身 */
+      if (_moving364) { const _pf364 = [0,1,2,1][Math.floor(S.time*4)%4]; const _wk361 = nySheetFrame36("ny_pray_walk_sheet", _pf364);
+        if (_wk361) { sp.img = _wk361; _frame364 = "prayWalk"+_pf364; _fps364 = 4; _frames364 = 3; }
+        else { const _sp364 = WALK364.seq[Math.floor(S.time*WALK364.npcFps)%4];
+          const _sy364 = synthWalk364(sp.img, _sp364, p.kind);
+          if (_sy364) { sp.img = _sy364; _frame364 = "synth"+_sp364; _fps364 = WALK364.npcFps; _frames364 = 3; } } }
+      else { const _idle361 = anim31Img("ny_pray_full_sm"); if (_idle361) { _idle361._nyAspect36 = 384/576; sp.img = _idle361; } else if (sp.img) sp.img._nyAspect36 = 384/576; }
+    }
+    recordWalk364(p.kind, { moving: _moving364, frame: _frame364, fps: _fps364, frames: _frames364,
+      flip: !!(p._w31 && p._w31.faceX < 0), mode: "image", scene: S.player && S.player.scene });
+    const bob = p.kind === "npc_info" ? 0 : _xf35 ? Math.sin(S.time * 3.2 + (p.x + p.y)) * 3.5 - 3 : Math.sin(S.time * 2.4 + (p.x + p.y) * 1.7) * 1.2;
+    /* 3-6-2:先選定最終幀再算rect,內容高統一、腳底=cy+bob(小緋浮空bob為精靈懸浮,名牌同步) */
+    const rect = npcDrawRect(p, sp.cfg, cx, cy + bob, sp.img);
     ctx.fillStyle = "rgba(0,0,0,.35)";
     ctx.beginPath();
     ctx.ellipse(cx, cy, 17, 8.5, 0, 0, 7);
     ctx.fill();
-    const _xf35 = p.kind === "xiaofeiMerchant" || p.kind === "xiaofeiQuest" || p.kind === "xiaofeiTeaser36"; /* 3-5/3-6 小緋：浮空＋fly sheet 扇翼 */
-    if (_xf35) { const _fly36 = nySheetFrame36("ny_fairy_fly_sheet", Math.floor(S.time*6)%3); if (_fly36) sp.img = _fly36; }
-    if (p.kind === "nyPray361") { /* 3-6-1 祈願少女：巡邏走路三幀(0-1-2-1,4fps)＋左右翻面(rect.flip)，停頓待機小全身 */
-      if (p._w31 && p._w31.moving) { const _wk361 = nySheetFrame36("ny_pray_walk_sheet", [0,1,2,1][Math.floor(S.time*4)%4]); if (_wk361) sp.img = _wk361; }
-      else { const _idle361 = anim31Img("ny_pray_full_sm"); if (_idle361) { _idle361._nyAspect36 = 384/576; sp.img = _idle361; } else if (sp.img) sp.img._nyAspect36 = 384/576; }
-    }
-    const bob = p.kind === "npc_info" ? 0 : _xf35 ? Math.sin(S.time * 3.2 + (p.x + p.y)) * 3.5 - 3 : Math.sin(S.time * 2.4 + (p.x + p.y) * 1.7) * 1.2;
-    rect.y += bob;
-    rect.anchorY += bob;
-    if (sp.img && sp.img._nyAspect36) { rect.w = rect.h * sp.img._nyAspect36; rect.x = cx - rect.w / 2; } /* 3-6 fly sheet 長寬比 */
     if (_xf35) {
       const _flap35 = Math.sin(S.time * 14) * 0.55; /* 翅膀扇動：半透明粉翼橢圓開合 */
       ctx.save();
@@ -2033,7 +2261,7 @@ function drawNpcProp(p) {
       ctx.fillStyle = "#ffc7dd";
       for (const _sg35 of [-1, 1]) {
         ctx.beginPath();
-        ctx.ellipse(cx + _sg35 * 24, rect.y + 30, 20, 8 + Math.abs(_flap35) * 10, _sg35 * (0.5 + _flap35 * 0.4), 0, 7);
+        ctx.ellipse(cx + _sg35 * 20, rect.contentTop + 22, 16, 7 + Math.abs(_flap35) * 8, _sg35 * (0.5 + _flap35 * 0.4), 0, 7);
         ctx.fill();
       }
       ctx.restore();
@@ -2046,14 +2274,33 @@ function drawNpcProp(p) {
     } else
       drawSpriteImage(sp.img, rect, false);
     drawSpriteBaseline(rect);
-    if (p.label) drawLabel(p.label, cx, rect.y - 8, "#ffffff", 12); /* 10-4-6 A2：高對比名牌 Pill */
+    /* 3-6-2:名牌貼內容頭頂上方8px(pill底=參數+4,故參數=contentTop-12),不再以圖片方框頂計 */
+    const _top362 = typeof rect.contentTop === "number" ? rect.contentTop : rect.y;
+    const _lab362 = p.label ? drawLabel(p.label, cx, _top362 - 12, "#ffffff", 12) : null;
+    recordHeight362(p.kind, { label: p.label, target: rect.target362 || null, contentH: rect.contentH || null,
+      contentW: rect.contentW != null ? rect.contentW : null, boxW: rect.boxW363 || null, boxH: rect.boxH363 || null,
+      bound: rect.bound363 || null, centerGap: rect.cx363 != null ? rect.cx363 - cx : null,
+      contentTop: _top362, footY: rect.footY != null ? rect.footY : rect.anchorY, cy, bob,
+      footGap: (rect.footY != null ? rect.footY : rect.anchorY) - cy,
+      labelBottom: _lab362 ? _lab362.bottom : null, labelGap: _lab362 ? _top362 - _lab362.bottom : null, mode: "image" });
     return { mode: "image", source: sp.source, rect };
   }
   if (sp && sp.source === "charProc106") { /* 10-6 主角羈絆 NPC：既有幾何角色繪製＋名牌 */
     ctx.fillStyle = "rgba(0,0,0,.35)";
     ctx.beginPath(); ctx.ellipse(cx, cy, 17, 8.5, 0, 0, 7); ctx.fill();
-    drawHero({ x: p.x, y: p.y, face: Math.PI / 2, flash: 0, down: false, swing: 0 }, sp.charId, 15, false, cx, cy);
-    if (p.label) drawLabel(p.label, cx, cy - 76, "#ffffff", 12);
+    const _mv364 = !!(p._w31 && p._w31.moving);
+    const _ph364 = _mv364 ? Math.floor(S.time*3+(p._w31.hx+p._w31.hy))%4 : -1; /* 3-6-4 proc 女主走路相位@3fps */
+    const _hr362 = drawHero({ x: p.x, y: p.y, face: p._w31 && p._w31.faceX < 0 ? Math.PI : 0, flash: 0, down: false, swing: 0, _walk364Phase: _ph364 }, sp.charId, 15, false, cx, cy);
+    recordWalk364(p.kind, { moving: _mv364, frame: _mv364 ? "proc"+[0,1,2,1][_ph364] : "idle",
+      fps: _mv364 ? 3 : 0, frames: 3, flip: !!(p._w31 && p._w31.faceX < 0), mode: "proc106",
+      scene: S.player && S.player.scene });
+    const _top363 = _hr362 && _hr362.contentTop != null ? _hr362.contentTop : cy - HEIGHT362.partner;
+    const _lab362 = p.label ? drawLabel(p.label, cx, _top363 - 12, "#ffffff", 12) : null; /* 3-6-3 名牌貼實際內容頭頂 */
+    recordHeight362(p.kind, { label: p.label, target: HEIGHT362.partner, contentH: _hr362 ? _hr362.contentH : HEIGHT362.partner,
+      contentW: _hr362 ? _hr362.contentW : null, boxW: BOX363.adultW, boxH: HEIGHT362.partner,
+      bound: _hr362 ? _hr362.bound363 : null, centerGap: 0,
+      contentTop: _top363, footY: cy, cy, footGap: 0,
+      labelBottom: _lab362 ? _lab362.bottom : null, labelGap: _lab362 ? _top363 - _lab362.bottom : null, mode: "proc" });
     return { mode: "proc106", source: sp.source, charId: sp.charId };
   }
   if (p.kind === "lost") {
@@ -2733,14 +2980,23 @@ var NPC_TEMPLATE_1046 = {
 };
 function drawNpcTemplate1046(p, cx, cy) { /* A1：人形模板（影/腿/袍甲/頭臉/帽飾/專屬配件），依 kind 配色 */
   const cfg = NPC_TEMPLATE_1046[p.kind] || { body: p.color && /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : "#3d7bd6", trim: "#ffd76a", skin: "#eec39a", hat: "hood", acc: "sword" };
-  const bob = Math.sin(S.time * 2.4 + (p.x + p.y) * 1.7) * 1.2, top = cy - 62 + bob;
+  const _mv364 = !!(p._w31 && p._w31.moving);
+  const _ph364 = _mv364 ? Math.floor(S.time * 3 + (p._w31.hx + p._w31.hy)) % 4 : -1; /* 3-6-4 模板走路三相位@3fps */
+  const _step364 = _ph364 >= 0 ? [-1, 0, 1, 0][_ph364] : 0;
+  const bob = (_mv364 ? [0, -2.4, 0, -2.4][_ph364] : Math.sin(S.time * 2.4 + (p.x + p.y) * 1.7) * 1.2), top = cy - 62 + bob;
+  recordWalk364(p.kind, { moving: _mv364, frame: _mv364 ? "template" + [0,1,2,1][_ph364] : "idle",
+    fps: _mv364 ? 3 : 0, frames: 3, flip: !!(p._w31 && p._w31.faceX < 0), mode: "template",
+    scene: S.player && S.player.scene });
   ctx.save();
+  ctx.translate(cx, cy); ctx.scale(p._w31 && p._w31.faceX < 0 ? -0.9 : 0.9, 0.9); ctx.translate(-cx, -cy); /* 3-6-2:模板原高約76縮至內容高約68,腳底不變;3-6-4 左右翻面 */
   ctx.fillStyle = "rgba(0,0,0,.38)"; ctx.beginPath(); ctx.ellipse(cx, cy, 18, 9, 0, 0, 7); ctx.fill();
   ctx.strokeStyle = "rgba(10,12,20,.9)"; ctx.lineWidth = 2.2;
   /* 腿＋靴 */
   ctx.fillStyle = shade1045(cfg.body, -52);
-  ctx.fillRect(cx - 11, cy - 20 + bob, 8, 18); ctx.fillRect(cx + 3, cy - 20 + bob, 8, 18);
-  ctx.fillStyle = "#2a2018"; ctx.fillRect(cx - 13, cy - 4 + bob, 11, 5); ctx.fillRect(cx + 2, cy - 4 + bob, 11, 5);
+  ctx.fillRect(cx - 11 + _step364 * 6, cy - 20 + bob, 8, 18 - Math.abs(_step364) * 2); /* 3-6-4 腿步交替,靴貼腳底 */
+  ctx.fillRect(cx + 3 - _step364 * 6, cy - 20 + bob, 8, 18 - Math.abs(_step364) * 2);
+  ctx.fillStyle = "#2a2018";
+  ctx.fillRect(cx - 13 + _step364 * 8, cy - 4, 11, 5); ctx.fillRect(cx + 2 - _step364 * 8, cy - 4, 11, 5);
   /* 袍甲身軀（10-4-6R：純色＋描邊＋腰帶/領巾，精簡模板不留色球） */
   ctx.fillStyle = shade1045(cfg.body, 12); ctx.beginPath();
   ctx.moveTo(cx - 15, cy - 14 + bob); ctx.lineTo(cx - 11, top + 20); ctx.quadraticCurveTo(cx, top + 13, cx + 11, top + 20); ctx.lineTo(cx + 15, cy - 14 + bob); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -2748,9 +3004,9 @@ function drawNpcTemplate1046(p, cx, cy) { /* A1：人形模板（影/腿/袍甲/
   ctx.beginPath(); ctx.moveTo(cx - 8, top + 19); ctx.lineTo(cx + 8, top + 19); ctx.lineTo(cx, top + 30); ctx.closePath(); ctx.fill();
   /* 手臂 */
   ctx.strokeStyle = shade1045(cfg.body, -18); ctx.lineWidth = 6; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.moveTo(cx - 12, top + 24); ctx.lineTo(cx - 19, top + 42); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(cx + 12, top + 24); ctx.lineTo(cx + 19, top + 42); ctx.stroke();
-  ctx.fillStyle = cfg.skin; circ(cx - 19, top + 44, 4, cfg.skin); circ(cx + 19, top + 44, 4, cfg.skin);
+  ctx.beginPath(); ctx.moveTo(cx - 12, top + 24); ctx.lineTo(cx - 19 - _step364 * 5, top + 42); ctx.stroke(); /* 3-6-4 手臂反向擺 */
+  ctx.beginPath(); ctx.moveTo(cx + 12, top + 24); ctx.lineTo(cx + 19 + _step364 * 5, top + 42); ctx.stroke();
+  ctx.fillStyle = cfg.skin; circ(cx - 19 - _step364 * 5, top + 44, 4, cfg.skin); circ(cx + 19 + _step364 * 5, top + 44, 4, cfg.skin);
   /* 頭臉 */
   circ(cx, top + 8, 11, cfg.skin);
   ctx.strokeStyle = "rgba(10,12,20,.75)"; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(cx, top + 8, 11, 0, 7); ctx.stroke();
@@ -2795,7 +3051,12 @@ function drawNpcTemplate1046(p, cx, cy) { /* A1：人形模板（影/腿/袍甲/
     ctx.strokeStyle = "#c9a227"; ctx.lineWidth = 1.6; ctx.strokeRect(cx + 10, top + 32, 15, 19);
   } else drawWeaponShape(cx + 21, top + 42, 0.7, "SWORD", "#dfe8ff", 0.78, null);
   ctx.restore();
-  if (p.label) drawLabel(p.label, cx, top - 12, "#ffffff", 12);
+  const _lab362 = p.label ? drawLabel(p.label, cx, cy - HEIGHT362.npcDefault - 12 + bob * 0.9, "#ffffff", 12) : null; /* 3-6-2 名牌貼頭頂 */
+  recordHeight362(p.kind, { label: p.label, target: HEIGHT362.npcDefault, contentH: 68.4,
+    contentW: 41.4, boxW: BOX363.adultW, boxH: HEIGHT362.npcDefault, bound: "height", centerGap: 0,
+    contentTop: cy - HEIGHT362.npcDefault + bob * 0.9, footY: cy, cy, footGap: 0,
+    labelBottom: _lab362 ? _lab362.bottom : null,
+    labelGap: _lab362 ? cy - HEIGHT362.npcDefault + bob * 0.9 - _lab362.bottom : null, mode: "template" });
 }
 function drawLabel(text, cx, cy, color, size) {
   const _origText1011 = text; text = stripKeyHint1011(text); /* 10-5-11：顯示剝鍵位、查核用原名 */
@@ -2849,7 +3110,7 @@ function drawLabel(text, cx, cy, color, size) {
    等角投影下物件深度 = x+y；玩家深度較小（在物件後方）且螢幕水平位置
    與物件重疊時，物件目標 alpha 0.45 平滑趨近，離開遮擋區恢復 1。
    僅影響繪製，碰撞（walkable/moveEntity）完全不變。 */
-var OCCLUSION_1041 = { boulder: [54, 3.4], giantTree: [70, 4.4], ruins: [60, 4], brokenCart: [64, 3.4], campfire: [36, 2.8], stall: [60, 3.6], workshop: [66, 3.8], furnace: [36, 3.2], building: [60, 3.8], lakeHouse: [60, 3.8], krumlovHouse: [60, 3.8], castleKeep1047: [74, 4.4], castleTower1047: [54, 3.8], harborBoat1047: [62, 3.4], cliffFace1047: [84, 4.6], harborDock1047: [52, 3.2], lamp: [22, 3.4], lantern: [22, 3.4], crystalLamp: [24, 3.4], goldPillar: [26, 3.6], arch1041: [66, 3.6], sakuraTree: [56, 3.8], elfTree: [60, 4], iceCrystal: [30, 3.4], glowShroom: [30, 3.2], torii: [64, 3.8] };
+var OCCLUSION_1041 = { boulder: [54, 3.4], giantTree: [70, 4.4], ruins: [60, 4], brokenCart: [64, 3.4], campfire: [36, 2.8], stall: [60, 3.6], workshop: [66, 3.8], furnace: [36, 3.2], building: [60, 3.8], lakeHouse: [60, 3.8], krumlovHouse: [60, 3.8], castleKeep1047: [74, 4.4], castleTower1047: [54, 3.8], harborBoat1047: [62, 3.4], cliffFace1047: [84, 4.6], harborDock1047: [52, 3.2], lamp: [22, 3.4], lantern: [22, 3.4], crystalLamp: [24, 3.4], goldPillar: [26, 3.6], arch1041: [66, 3.6], sakuraTree: [56, 3.8], elfTree: [60, 4], iceCrystal: [30, 3.4], glowShroom: [30, 3.2], torii: [64, 3.8], torii368: [86, 4.2] };
 function occlusionAlpha1041(d) {
   const cfg = OCCLUSION_1041[d.kind];
   if (!cfg || !S.player) { d._occA1041 = 1; d._occluding1041 = false; return 1; }
@@ -3926,6 +4187,80 @@ function drawDecor(d) {
     ctx.restore();
     if (d.label)
       void 0; /* 2-20 無互動物件不顯示名稱 */
+  } else if (d.kind === "torii368") { /* 3-6-8 F1右下石塔旁正面硃紅鳥居(程式繪製2D扁平風):注連繩/提燈/參道石板/繪馬架/石燈籠,紅白金非魔化 */
+    /* 參道石板:向螢幕下方延伸的等距石板路(互動區,不擋傳送門主通道) */
+    ctx.fillStyle = "#b9b2a4";
+    ctx.beginPath(); ctx.moveTo(cx-30,cy+2); ctx.lineTo(cx+30,cy+2); ctx.lineTo(cx+50,cy+88); ctx.lineTo(cx-50,cy+88); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(90,82,70,.55)"; ctx.lineWidth = 2;
+    for (let _i368=1;_i368<5;_i368++){ const _y368=cy+2+_i368*17, _w368=30+_i368*4; ctx.beginPath(); ctx.moveTo(cx-_w368,_y368); ctx.lineTo(cx+_w368,_y368); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(cx,cy+2); ctx.lineTo(cx,cy+88); ctx.stroke();
+    ctx.fillStyle = "rgba(0,0,0,.30)"; ctx.beginPath(); ctx.ellipse(cx,cy+4,86,15,0,0,7); ctx.fill();
+    /* 雙柱(螢幕±55,經scale1066 1.35後±74,與世界柱體碰撞±(1.15,-1.15)對齊) */
+    for (const side of [-1,1]) {
+      ctx.fillStyle = "#c62f24"; ctx.fillRect(cx+side*55-9,cy-124,18,124);
+      ctx.fillStyle = "#9c2118"; ctx.fillRect(cx+side*55+3,cy-124,6,124);
+      ctx.fillStyle = "#e8e2d4"; ctx.fillRect(cx+side*55-9,cy-124,4,124);
+      ctx.fillStyle = "#33333c"; ctx.fillRect(cx+side*55-13,cy-12,26,12); /* 柱礎黑金 */
+      ctx.fillStyle = "#c9a24a"; ctx.fillRect(cx+side*55-13,cy-14,26,3);
+    }
+    /* 笠木(黑頂微弧)+島木+貫+額束 */
+    ctx.fillStyle = "#2b2b33";
+    ctx.beginPath(); ctx.moveTo(cx-88,cy-138); ctx.quadraticCurveTo(cx,cy-154,cx+88,cy-138);
+    ctx.lineTo(cx+84,cy-126); ctx.quadraticCurveTo(cx,cy-140,cx-84,cy-126); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#d63a28"; ctx.fillRect(cx-78,cy-126,156,12);
+    ctx.fillStyle = "#c62f24"; ctx.fillRect(cx-66,cy-100,132,11);
+    ctx.fillRect(cx-6,cy-126,12,37);
+    ctx.fillStyle = "#f3e5c3"; ctx.fillRect(cx-11,cy-122,22,18);
+    ctx.strokeStyle = "#c9a24a"; ctx.lineWidth = 2; ctx.strokeRect(cx-11,cy-122,22,18);
+    /* 注連繩:下垂粗繩+紙垂+流蘇 */
+    ctx.strokeStyle = "#d9b978"; ctx.lineWidth = 6; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(cx-55,cy-96); ctx.quadraticCurveTo(cx,cy-74,cx+55,cy-96); ctx.stroke();
+    ctx.lineWidth = 2; ctx.strokeStyle = "#b8944e";
+    ctx.beginPath(); ctx.moveTo(cx-55,cy-99); ctx.quadraticCurveTo(cx,cy-77,cx+55,cy-99); ctx.stroke();
+    ctx.lineCap = "butt";
+    for (const _sx368 of [-36,-18,0,18,36]) {
+      const _sy368 = cy-88+Math.abs(_sx368)*0.28;
+      ctx.fillStyle = "#fffdf4";
+      ctx.beginPath(); ctx.moveTo(cx+_sx368-4,_sy368); ctx.lineTo(cx+_sx368+4,_sy368); ctx.lineTo(cx+_sx368+2,_sy368+12); ctx.lineTo(cx+_sx368-2,_sy368+12); ctx.closePath(); ctx.fill();
+    }
+    for (const side of [-1,1]) { ctx.fillStyle = "#c9a24a"; ctx.fillRect(cx+side*55-3,cy-92,6,16); }
+    /* 提燈:貫兩端懸掛暖光燈籠 */
+    for (const side of [-1,1]) {
+      const _lx368 = cx+side*66;
+      ctx.strokeStyle = "#5a4632"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(_lx368,cy-100); ctx.lineTo(_lx368,cy-88); ctx.stroke();
+      ctx.fillStyle = "#f7e3b0"; ctx.beginPath(); ctx.ellipse(_lx368,cy-76,10,13,0,0,7); ctx.fill();
+      ctx.strokeStyle = "#c62f24"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(_lx368,cy-76,10,13,0,0,7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(_lx368-10,cy-76); ctx.lineTo(_lx368+10,cy-76); ctx.stroke();
+      ctx.fillStyle = "#33333c"; ctx.fillRect(_lx368-5,cy-91,10,4); ctx.fillRect(_lx368-5,cy-64,10,4);
+    }
+    /* 繪馬架:右側木架+小繪馬牌 */
+    const _ex368 = cx+104;
+    ctx.fillStyle = "#7a5a3a"; ctx.fillRect(_ex368-26,cy-64,5,64); ctx.fillRect(_ex368+21,cy-64,5,64);
+    ctx.fillStyle = "#8a6a44"; ctx.fillRect(_ex368-30,cy-70,60,7);
+    ctx.fillStyle = "#6e5238"; ctx.beginPath(); ctx.moveTo(_ex368-34,cy-70); ctx.lineTo(_ex368,cy-86); ctx.lineTo(_ex368+34,cy-70); ctx.closePath(); ctx.fill();
+    for (let _r368=0;_r368<2;_r368++) for (let _c368=0;_c368<4;_c368++) {
+      ctx.fillStyle = ["#e8c98a","#f3e5c3","#e8b4a0","#f7e3b0"][(_r368*4+_c368)%4];
+      const _px368=_ex368-22+_c368*12, _py368=cy-58+_r368*20;
+      ctx.beginPath(); ctx.moveTo(_px368,_py368); ctx.lineTo(_px368+5,_py368-5); ctx.lineTo(_px368+10,_py368); ctx.lineTo(_px368+10,_py368+11); ctx.lineTo(_px368,_py368+11); ctx.closePath(); ctx.fill();
+    }
+    /* 石燈籠:參道兩側 */
+    for (const side of [-1,1]) {
+      const _gx368 = cx+side*92, _gy368 = cy+18;
+      ctx.fillStyle = "#9a958a"; ctx.fillRect(_gx368-4,_gy368-26,8,26);
+      ctx.fillStyle = "#b3aea2"; ctx.fillRect(_gx368-10,_gy368-40,20,15);
+      ctx.fillStyle = "#ffe9a8"; ctx.fillRect(_gx368-5,_gy368-36,10,8);
+      ctx.fillStyle = "#8a857a"; ctx.beginPath(); ctx.moveTo(_gx368-14,_gy368-40); ctx.lineTo(_gx368,_gy368-52); ctx.lineTo(_gx368+14,_gy368-40); ctx.closePath(); ctx.fill();
+      ctx.fillRect(_gx368-9,_gy368-3,18,4);
+    }
+    /* 櫻花點綴(左柱旁小枝) */
+    ctx.strokeStyle = "#6e4a3a"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(cx-92,cy+6); ctx.quadraticCurveTo(cx-86,cy-34,cx-72,cy-52); ctx.stroke();
+    for (const [_fx368,_fy368] of [[-80,-44],[-70,-54],[-88,-30],[-64,-40]]) {
+      ctx.fillStyle = "#f6c6d8"; ctx.beginPath(); ctx.arc(cx+_fx368,cy+_fy368,7,0,7); ctx.fill();
+      ctx.fillStyle = "#f2a8c4"; ctx.beginPath(); ctx.arc(cx+_fx368+4,cy+_fy368+3,5,0,7); ctx.fill();
+    }
   } else if (d.kind === "torii") {
     ctx.fillStyle = "rgba(0,0,0,.35)";
     ctx.beginPath();
@@ -4768,6 +5103,7 @@ function draw() {
   const _drawT0_107 = performance.now(); /* 10-5-7 分段量測起點 */
   let _segBg107 = 0, _segDecor107 = 0, _segEnt107 = 0, _mark107 = _drawT0_107;
   const _lap107 = (seg) => { const n = performance.now(); if (seg === "bg") _segBg107 += n - _mark107; else if (seg === "entities") _segEnt107 += n - _mark107; else _segDecor107 += n - _mark107; _mark107 = n; };
+  try { ctx.filter = "none"; ctx.shadowBlur = 0; ctx.globalAlpha = 1; } catch (e) {} /* 3-6-5 每幀重置繪圖狀態,防黑影/filter殘留跨幀 */
   S._labelRects1045 = []; /* 10-4-5：名牌避讓矩形每幀重置 */
   S._labelsDrawn1017 = []; S._labelsSkipped1017 = []; /* 10-5-17：名牌繪製/離屏略過紀錄（DV 量測） */
   { /* 10-5-10 城鎮防疊：每幀算最近距可互動 prop 名牌，非最近名牌穿右下菱形區時 drawLabel 降透明 */
@@ -5005,7 +5341,7 @@ function draw() {
         const s = worldToScreen(p.x, p.y), mx = s.x + S.W / 2 + S.cam.x;
         const _big = p.questMark === "!" || p.kind === "forge" && p.questMark === "?";
         const _rm = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const my = s.y + S.H / 2 + S.cam.y - (_big ? 104 : 92) + (_rm ? 0 : Math.sin(S.time * 5) * (_big ? 6 : 4));
+        const my = s.y + S.H / 2 + S.cam.y - (_big ? 128 : 116) + (_rm ? 0 : Math.sin(S.time * 5) * (_big ? 6 : 4)); /* 3-6-2:任務標記在名牌上方 */
         ctx.save();
         ctx.font = "bold " + (_big ? 34 : 24) + "px sans-serif";
         ctx.textAlign = "center";
@@ -5037,7 +5373,7 @@ function draw() {
         ctx.fillStyle = "#ffd76a";
         ctx.font = "bold 26px sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("▼", gx, gy - 74 + Math.sin(S.time * 5) * 6);
+        ctx.fillText("▼", gx, gy - 24 + Math.sin(S.time * 5) * 6); /* 3-6-2:gy已含-92,箭頭=cy-116在名牌上方 */
         ctx.restore();
         ctx.textAlign = "left";
       }
@@ -5072,16 +5408,26 @@ function draw() {
       const _rollSeq32 = [2,3,4,3], _rollIdx32 = _rollSeq32[Math.floor(S.time*6)%4];
       const _cent32 = { roll2:[3.0,10.1], roll3:[-0.5,10.3], roll4:[1.0,12.4], walk1:[-2.4,7.9], walk2:[-0.3,8.8] }; /* DV3複驗修正 x 符號 */ /* 依資產 alpha 重心量測換算 52px 偏移 */
       const _frameKey32 = _d220.rolling31 ? "roll"+_rollIdx32 : _d220.moving ? "walk"+(1+Math.floor(S.time*6)%2) : null;
+      recordWalk364("dudu", { moving: !!(_d220.moving || _d220.rolling31), frame: _frameKey32 || "idle",
+        fps: _frameKey32 ? 6 : 0, frames: _d220.rolling31 ? 4 : 2, flip: Math.cos(_d220.face) < 0,
+        mode: "image", scene: S.player.scene }); /* 3-6-4 嘟嘟幀記錄(既有步頻不變) */
       const _img220 = (_frameKey32 ? anim31Img("dudu_"+_frameKey32) : null) || SpriteAssets.getProp("dudu_sprite");
       if (_img220) {
+        /* 3-6-3:嘟嘟 contain 40x32(吉祥物略小,走/滾幀同框寬40)、腳底貼 cy-bob、內容中心對齊;
+           重心偏移保留等比縮放,翻滾旋轉以實際內容中心為軸 */
+        const _rect362 = rectFor363(_img220, HEIGHT362.dudu, BOX363.duduW, _c220.x, _c220.y - _bob220, Math.cos(_d220.face) < 0);
         const _off32 = _cent32[_frameKey32] || [0,0];
         ctx.save();
-        ctx.translate(_c220.x, _c220.y - 26 - _bob220);
+        ctx.translate(_c220.x, _c220.y - _rect362.contentH / 2 - _bob220);
         if (Math.cos(_d220.face) < 0) ctx.scale(-1, 1);
-        ctx.translate(_off32[0], _off32[1]); /* DV3：偏移在 flip 內，左右朝向一致 */
+        ctx.translate(_off32[0] * 0.6, _off32[1] * 0.6); /* DV3：偏移在 flip 內，左右朝向一致 */
         if (_d220.rolling31) { ctx.rotate(Math.sin(S.time*6)*0.22); const _sq32 = 1 + Math.sin(S.time*12)*0.05; ctx.scale(_sq32, 2-_sq32 > 1.05 ? 0.95 : 1/Math.sqrt(_sq32)); }
-        ctx.drawImage(_img220, -26, -26, 52, 52);
+        ctx.translate(-_c220.x, -(_c220.y - _rect362.contentH / 2 - _bob220));
+        ctx.drawImage(_img220, _rect362.x, _rect362.y, _rect362.w, _rect362.h);
         ctx.restore();
+        recordHeight362("dudu", { label: "嘟嘟（點我）", target: HEIGHT362.dudu, contentH: _rect362.contentH,
+          contentW: _rect362.contentW, boxW: BOX363.duduW, boxH: HEIGHT362.dudu, bound: _rect362.bound363, centerGap: 0,
+          contentTop: _rect362.contentTop, footY: _rect362.footY, cy: _c220.y, footGap: _rect362.footY - _c220.y, mode: "image" });
       } /* 3-2 標籤改最上層繪製（見 drawables 後 overlay），被柱遮住也看得到 */
       ctx.restore();
     } });
@@ -5121,9 +5467,9 @@ function draw() {
       ctx.fillStyle = "#ffd76a";
       ctx.font = "bold 26px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("▼", gx, gy);
+      ctx.fillText("▼", gx, gy - 24); /* 3-6-2:箭頭=cy-116,名牌上方不重疊 */
       ctx.font = "bold 12px sans-serif";
-      ctx.fillText("傳送門 → 第 1 層野外", gx, gy - 24);
+      ctx.fillText("傳送門 → 第 1 層野外", gx, gy - 48); /* 3-6-2:文字=cy-140同步箭頭 */
       ctx.restore();
       ctx.textAlign = "left";
     }
@@ -5135,8 +5481,13 @@ function draw() {
     ctx.save();
     ctx.strokeStyle = "rgba(255,150,200," + (0.55 + 0.35*Math.sin(S.time*4)) + ")"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.ellipse(_c32.x, _c32.y, 22 + Math.sin(S.time*4)*2, 9, 0, 0, 7); ctx.stroke();
-    if (_im32) { ctx.globalAlpha = 0.32; ctx.drawImage(_im32, _c32.x - 26, _c32.y - 52, 52, 52); ctx.globalAlpha = 1; }
-    drawLabel("嘟嘟（點我）", _c32.x, _c32.y - 62, "#ffd8ec", 12);
+    let _dTop363 = _c32.y - HEIGHT362.dudu;
+    if (_im32) { const _gr362 = rectFor363(_im32, HEIGHT362.dudu, BOX363.duduW, _c32.x, _c32.y, false);
+      _dTop363 = _gr362.contentTop;
+      ctx.globalAlpha = 0.32; ctx.drawImage(_im32, _gr362.x, _gr362.y, _gr362.w, _gr362.h); ctx.globalAlpha = 1; }
+    const _dl362 = drawLabel("嘟嘟（點我）", _c32.x, _dTop363 - 12, "#ffd8ec", 12); /* 3-6-3 名牌貼實際內容頭頂 */
+    if (_dl362) recordHeight362("dudu", { labelBottom: _dl362.bottom,
+      labelGap: _dTop363 - _dl362.bottom }); /* 離屏略過時不覆寫舊量測 */
     ctx.restore();
   }
   /* 3-6-1 小緋引導標記熱修（根因：3-6 標記只在未買卡時畫，已買卡存檔出視野完全無箭頭；
@@ -5158,12 +5509,12 @@ function draw() {
         ctx.beginPath(); ctx.ellipse(_c361.x, _c361.y, 30 + Math.sin(S.time * 4) * 3, 14, 0, 0, 7); ctx.stroke();
         const _bob361 = Math.sin(S.time * 5) * 6;
         ctx.fillStyle = "rgba(40,24,8,.72)"; /* 3-6-1 標記底襯：不被嘟嘟/NPC 名牌疊字吃掉 */
-        ctx.beginPath(); ctx.roundRect(_c361.x - 62, _c361.y - 152 + _bob361, 124, 46, 10); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(_c361.x - 62, _c361.y - 140 + _bob361, 124, 46, 10); ctx.fill(); /* 3-6-2:小緋縮至60後標記同步下移貼名牌 */
         ctx.strokeStyle = "rgba(255,215,106,.9)"; ctx.lineWidth = 1.5; ctx.stroke();
         ctx.fillStyle = "#ffd76a"; ctx.font = "bold 22px sans-serif"; ctx.textAlign = "center";
-        ctx.fillText("▼", _c361.x, _c361.y - 110 + _bob361);
+        ctx.fillText("▼", _c361.x, _c361.y - 98 + _bob361);
         ctx.font = "bold 13px sans-serif"; ctx.fillStyle = "#ffe9a8";
-        ctx.fillText("小緋・新年邀請卡", _c361.x, _c361.y - 134 + _bob361);
+        ctx.fillText("小緋・新年邀請卡", _c361.x, _c361.y - 122 + _bob361);
       } else if (!_in361) {
         let _ax361 = clamp(_c361.x, 44, S.W - 44), _ay361 = clamp(_c361.y, 96, S.H - 110);
         if (_ax361 > S.W - 110 && _ay361 > 430 && _ay361 < 650) _ax361 = S.W - 110; /* 避右側快捷列 HUD */
@@ -5697,4 +6048,4 @@ function initEngine() {
   });
 }
 
-export { S, HERO_ART_KEY_106, HERO_ART_106, heroArtEnabled106, isHeroArtId106, setHeroArt106, PERF107, setPerfFlag107, drawSkillVfx, isWaterCell, walkable, canvas, ctx, resize, AssetLoader, TileAssets, LandmarkAssets, landmarkDrawSize, landmarkBehindAlpha, drawLandmark, TILE_DRAW, drawFloorTile, drawPillar, worldToScreen, screenToWorld, mulberry, clamp, dist, angDiff, keys, mouse, checksum, SAVE_CRC_SALT_1036, _crcTable1036, canonicalSaveString, crc32Hex, saveCrc32, SAVE_KEYS_1032, sanitizeSaveText, buildSaveData, _saveEnvelopeMeta, snapshotKnownSaveAt, noteSaveConflict, saveConflictCheck, save, exportSaveData, parseSaveBackup, importSaveData, downloadSaveBackup, load, isWall, moveEntity, mouseWorld, hasLOS, joyVec, drawTile, poly, circ, ell, line, drawWeaponShape, CHAR_SPRITE_ALIAS, charSpriteKey, charSpriteConfig, bossSpriteFloor, bossSpriteConfig, SpriteAssets, spriteFlip, spriteDrawRect, drawSpriteImage, drawSpriteBaseline, drawHero, drawMonsterArt, drawEntity, NPC_PROP_SPRITE, npcSpriteFor, npcDrawRect, drawNpcProp, DROP_PARTICLE_MAX, dropStyleOf, _dropIconCache, dropIconImage, drawGroundDrop, EXIT_PARTICLE_MAX, drawExitPortal, hpColor, drawCentralPortal, fogActive, CULL_MARGIN_PX, VIEWPORT_LOCK, visibleTileBounds, screenPos, inCullView, isExploredTile, shouldDrawObject, floorTheme, weatherKind, weatherCap, updateWeatherParticles, drawWeatherParticles, drawThemeTileDetail, drawGear, hash2, sceneZoneAt, trapPhaseAt, scr, labelBandAlpha1044, labelOnScreen1017, queueTopLabel1044, drawTopLabels1044, drawEdgeFill1046R, drawDungeonLight1046, NPC_TEMPLATE_1046, drawNpcTemplate1046, drawLabel, OCCLUSION_1041, occlusionAlpha1041, drawTownRiver1041, drawRadialTown1065, drawFieldTerrain1065, drawDecor, drawDummy, drawObstacle104, drawDungeonEntrance, drawReturnCircle, drawExitStairs, drawTreasureChest, drawBossGate, draw, SOUND_SETTING_KEY, _soundSettingLoad, SoundSynth, unlockAudio, peekSave, clearAllSaves, initEngine, migrateSave, anim31Img, ANIM31_HERO };
+export { S, HERO_ART_KEY_106, HERO_ART_106, heroArtEnabled106, isHeroArtId106, setHeroArt106, PERF107, setPerfFlag107, drawSkillVfx, isWaterCell, walkable, canvas, ctx, resize, AssetLoader, TileAssets, LandmarkAssets, landmarkDrawSize, landmarkBehindAlpha, drawLandmark, TILE_DRAW, drawFloorTile, drawPillar, worldToScreen, screenToWorld, mulberry, clamp, dist, angDiff, keys, mouse, checksum, SAVE_CRC_SALT_1036, _crcTable1036, canonicalSaveString, crc32Hex, saveCrc32, SAVE_KEYS_1032, sanitizeSaveText, buildSaveData, _saveEnvelopeMeta, snapshotKnownSaveAt, noteSaveConflict, saveConflictCheck, save, exportSaveData, parseSaveBackup, importSaveData, downloadSaveBackup, load, isWall, moveEntity, mouseWorld, hasLOS, joyVec, drawTile, poly, circ, ell, line, drawWeaponShape, CHAR_SPRITE_ALIAS, charSpriteKey, charSpriteConfig, bossSpriteFloor, bossSpriteConfig, SpriteAssets, spriteFlip, spriteDrawRect, drawSpriteImage, drawSpriteBaseline, drawHero, drawMonsterArt, drawEntity, NPC_PROP_SPRITE, npcSpriteFor, npcDrawRect, drawNpcProp, HEIGHT362, npcTarget362, contentBox362, rectFor362, BOX363, boxW363, rectFor363, recordHeight362, DROP_PARTICLE_MAX, dropStyleOf, _dropIconCache, dropIconImage, drawGroundDrop, EXIT_PARTICLE_MAX, drawExitPortal, hpColor, drawCentralPortal, fogActive, CULL_MARGIN_PX, VIEWPORT_LOCK, visibleTileBounds, screenPos, inCullView, isExploredTile, shouldDrawObject, floorTheme, weatherKind, weatherCap, updateWeatherParticles, drawWeatherParticles, drawThemeTileDetail, drawGear, hash2, sceneZoneAt, trapPhaseAt, scr, labelBandAlpha1044, labelOnScreen1017, queueTopLabel1044, drawTopLabels1044, drawEdgeFill1046R, drawDungeonLight1046, NPC_TEMPLATE_1046, drawNpcTemplate1046, drawLabel, OCCLUSION_1041, occlusionAlpha1041, drawTownRiver1041, drawRadialTown1065, drawFieldTerrain1065, drawDecor, drawDummy, drawObstacle104, drawDungeonEntrance, drawReturnCircle, drawExitStairs, drawTreasureChest, drawBossGate, draw, SOUND_SETTING_KEY, _soundSettingLoad, SoundSynth, unlockAudio, peekSave, clearAllSaves, initEngine, migrateSave, anim31Img, ANIM31_HERO, WALK364, synthWalk364, recordWalk364 };
