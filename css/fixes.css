@@ -1609,3 +1609,13 @@ body:not(.enterGate1044):not(.dlgTouchHide1051) #joySide1010 button{display:bloc
 #prayPhotoLight3610 figcaption{color:#fff3d6;font-weight:800;font-size:16px;text-align:center;overflow-wrap:anywhere}
 #prayPhotoKeep3610{min-height:48px;padding:10px 28px;border-radius:999px;border:1px solid #e8c98a;
  background:#fff8ea;color:#5a4310;font-weight:900;font-size:16px;cursor:pointer}
+
+/* ===== 3-6-11 更新日誌徹底不溢出:選單內短版號行,長文移 title/版本資訊 ===== */
+#bbhMenu{overflow-x:hidden!important}
+#bbhMenu>#menuVer{display:block!important;position:static!important;box-sizing:border-box!important;
+ width:auto!important;max-width:calc(100% - 2px)!important;margin:6px 1px 2px!important;
+ padding:6px 8px!important;white-space:normal!important;overflow:hidden!important;
+ overflow-wrap:anywhere!important;word-break:break-word!important;clip-path:none!important;
+ text-align:center!important;font-size:11px!important;line-height:1.45!important}
+/* 3-6-12 版本資訊移入系統選單，選單外不顯示 */
+#menuVer{display:none!important}
