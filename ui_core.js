@@ -269,6 +269,43 @@ function logMsg(kind, text) {
   box.scrollTop = box.scrollHeight;
   if (typeof S !== "undefined" && S && !S.isChatExpanded) { const _fd = document.getElementById("chatFabDot"); if (_fd) _fd.style.display = "block"; } /* 10-3-7 收合時未讀紅點 */
 }
+
+function activeQuestList3710() { /* 3-7-10 左邊列表:所有已接未解完 */
+  const rows = [];
+  try {
+    ensureQuestState();
+    for (const q of MAIN_QUESTS) {
+      const st = S.player.mainQuests[q.floor];
+      if (st && (st.state === "active" || st.state === "ready"))
+        rows.push("【主線・第 " + q.floor + " 層】《" + q.title + "》" + (st.state === "ready" ? "目標完成，回去找「" + (q.returnName || q.npcName) + "」回報" : questStepText(q)));
+    }
+    if (typeof ensureSideState === "function") ensureSideState();
+    for (const q of SIDE_QUESTS) {
+      const st = S.player.sideQuests && S.player.sideQuests[q.id];
+      if (st && st.state === "active") {
+        const have = (S.player.bag && S.player.bag[q.objective.id]) || 0;
+        rows.push("【支線】《" + q.title + "》" + q.objective.label + "（" + Math.min(have, q.objective.n) + "/" + q.objective.n + "）" + (have >= q.objective.n ? "・回去找「" + q.npcName + "」回報" : ""));
+      }
+    }
+    for (const cs of CHARACTER_STORIES) {
+      const st = S.player.bondStories && S.player.bondStories[cs.charId];
+      if (st && !st.done && (st.act || 0) > 0)
+        rows.push("【人物・羈絆】" + cs.name + "《" + cs.title + "》第 " + Math.min(3, (st.act || 0) + 1) + "/3 幕");
+    }
+    const niq = S.player.npcInfoQuests || {};
+    for (const f of Object.keys(niq)) {
+      const st = niq[f];
+      if (st && st.state && st.state !== "done")
+        rows.push("【情報】第 " + f + " 層情報調查進行中（找夜月薰）");
+    }
+    const pq = S.player.prayerQuestStep || 0;
+    if (pq > 0 && pq < 4) rows.push("【支線】《星祭之夜的約定》祈願進行中（步驟 " + pq + "/4）");
+    const ny = S.player.newYearQuest || {};
+    if ((ny.stage || 0) > 0 && !ny.unlocked) rows.push("【活動】新年任務進行中（階段 " + ny.stage + "）");
+  } catch (e) {}
+  if (!rows.length) return '<br><span style="color:#9fb4c8">【已接任務】目前沒有進行中的任務</span>';
+  return '<br><span style="color:#ffd76a">【已接任務 ' + rows.length + '】</span><br>' + rows.map((r) => "・" + r).join("<br>");
+}
 function questText() {
   const bc = S.player.bossCleared || {};
   const sceneName = { TOWN: "城鎮", FIELD: "野外", LABYRINTH: "迷宮", BOSS: "領主房" }[S.player.scene] || S.player.scene;
@@ -293,7 +330,7 @@ function questText() {
       main = "【第 " + tf + " 層目標】擊敗" + BOSS_CONFIG[tf].name + " → " + (tf < 10 ? "挑戰迷宮領主、解鎖第 " + (tf + 1) + " 層" : "完成前十層冒險、獲得《前線緋紅誓約英雄》稱號");
   }
   const _nyHint35 = typeof newYearHint35 === "function" ? newYearHint35() : ""; /* 3-5 新年任務提示（只講樓層） */
-  return "<b>任務追蹤</b> " + main + (_nyHint35 ? '<br><span style="color:#ff9db4">' + _nyHint35 + "</span>" : "") + '<br><span style="color:#ffd76a">\uD83E\uDDED 點擊此面板自動尋路（再點取消）</span><br>目前：第 ' + S.player.floor + " 層・" + sceneName + "・累計擊殺 " + (S.player.kills || 0) + "・已解鎖至第 " + S.player.unlocked + " 層";
+  return "<b>任務追蹤</b> " + main + activeQuestList3710() + (_nyHint35 ? '<br><span style="color:#ff9db4">' + _nyHint35 + "</span>" : "") + '<br><span style="color:#ffd76a">\uD83E\uDDED 點擊此面板自動尋路（再點取消）</span><br>目前：第 ' + S.player.floor + " 層・" + sceneName + "・累計擊殺 " + (S.player.kills || 0) + "・已解鎖至第 " + S.player.unlocked + " 層";
 }
 function nearInteractable() {
   if (S.player.dead || S.paused)
