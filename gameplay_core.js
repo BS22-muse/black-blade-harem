@@ -1077,6 +1077,7 @@ function townDecor(floor) {
   /* 10-4-1 庫倫諾夫彩色山牆／橘瓦屋：上方一排填補留白＋北岸河畔一排＋南岸兩棟，
      避開攤位/NPC/橋面引道，保留北岸沿河步道與 NPC 互動空間 */
   const houses1041 = [{ x: 3, y: 2.2 }, { x: 11, y: 2.2 }, { x: 19, y: 2.2 }, { x: 26, y: 2.2 }, { x: 4.6, y: 7 }, { x: 9.8, y: 7.6 }, { x: 12.6, y: 7.4 }, { x: 18.4, y: 6.2 }, { x: 20.9, y: 5.9 }, { x: 2.3, y: 12.8 }, { x: 25.9, y: 13.8 }].map((h, i) => ({ ...h, kind: "krumlovHouse", palette: i % 6, gable: i % 3 }));
+  houses1041[10] = { x: 25.9, y: 13.8, kind: "caravanHouse379", label: "緹娜的商隊房屋" }; /* 3-7-9 情報官夜月薰(22.5,13.8)旁房屋改商隊房子圖 */
   if (f <= 10) { /* 10-4-7 三大主城①河橋城堡 F1-10：北排兩棟改城堡主樓＋哨塔（碰撞同房屋） */
     houses1041[4] = { x: 4.6, y: 7, kind: "castleTower1047", label: "河橋城堡哨塔" };
     houses1041[7] = { x: 18.4, y: 6.2, kind: "castleKeep1047", label: "河橋城堡" };
@@ -1137,7 +1138,7 @@ function townDecor(floor) {
     );
   }
   if (f === 1) { /* 10-6-6：F1 主城地圖 x2，全部街區元件座標 x2；繪製/碰撞依元件放大填補（角色本體不放大） */
-    const _ds1066 = { cathedral1065: 1.7, clockTower1065: 1.6, colonnade1065: 1.6, wallTower1065: 1.6, krumlovHouse: 1.5, stall: 1.5, furnace: 1.5, castleKeep1047: 1.5, castleTower1047: 1.5, arch1041: 1.6 };
+    const _ds1066 = { cathedral1065: 1.7, clockTower1065: 1.6, colonnade1065: 1.6, wallTower1065: 1.6, krumlovHouse: 1.5, caravanHouse379: 1.5, stall: 1.5, furnace: 1.5, castleKeep1047: 1.5, castleTower1047: 1.5, arch1041: 1.6 };
     for (const d of out) { d.x *= 2; d.y *= 2; d.scale1066 = _ds1066[d.kind] || 1.35; }
   }
   return out;
@@ -1402,7 +1403,7 @@ function enterScene(scene, floor, opts) {
     }
     { const _st375 = duduStage375(), _a375 = _duduAnchor375(); /* 3-7-5 駐點prop */
       if (_st375 === "relic") S.map.props.push({ x: _a375.x - 1.1, y: _a375.y - 0.6, label: "冒險者遺物箱（E）", kind: "duduRelic375", color: "#c9a86a", resident: true });
-      else S.map.props.push({ x: _a375.x - 1.4, y: _a375.y - 0.8, label: _st375 === "rescue" ? "緹娜的商隊房屋・尋回中（E）" : _st375 === "apple" ? "緹娜的商隊房屋・回訪點（E）" : "緹娜的商隊房屋（E）", kind: "duduCaravan375", color: "#e8c98a", resident: true });
+      else S.map.props.push({ x: 24.4 * townScale1066(S.player.floor), y: 15.4 * townScale1066(S.player.floor), /* 3-7-9 商隊房屋門口(情報官旁房屋25.9,13.8前) */ label: _st375 === "rescue" ? "緹娜的商隊房屋・尋回中（E）" : _st375 === "apple" ? "緹娜的商隊房屋・回訪點（E）" : "緹娜的商隊房屋（E）", kind: "duduCaravan375", color: "#e8c98a", resident: true });
       if (_st375 === "apple" && !S.map.props.some((p) => p.kind === "questPartnerTamer"))
         S.map.props.push({ x: _a375.x + 1.2, y: _a375.y - 0.6, label: "艾波（E）", kind: "questPartnerTamer", color: "#e88ab0", resident: true, charId: "PARTNER_TAMER" }); }
     if (S.player.floor === 3) { const _bc376 = _placeClear35(T.spawn.x - 3.4 * townScale1066(3), T.spawn.y + 1.6 * townScale1066(3), 0.9); /* 3-7-6 F3主城角落/林緣公告旁短劇NPC,不搶白鳥/夜月席次 */
@@ -2080,7 +2081,7 @@ function duduLabel375() { return duduStage375() === "relic" ? "流浪貓（點�
 function _duduAnchor375() {
   const st = duduStage375(), T = townConfig1066(S.player.floor), k = townScale1066(S.player.floor);
   if (st === "apple") { const ap = (S.map && S.map.props || []).find((p) => p.kind === "questPartnerTamer"); if (ap) return _placeClear35(ap.x + 1.6, ap.y + 0.8, 0.9); }
-  if (st === "tina") return _placeClear35(T.spawn.x + 4.6 * k, T.spawn.y - 1.2 * k, 0.9); /* 商隊房屋門口/窗邊 */
+  if (st === "tina") return _placeClear35(23.6 * k, 15.8 * k, 0.9); /* 3-7-9 商隊房屋門口/窗邊(情報官旁) */
   if (st === "relic") return _placeClear35(T.spawn.x - 4.2 * k, T.spawn.y - 2.0 * k, 0.9); /* 主城角落遺物箱 */
   return _duduHome35();
 }

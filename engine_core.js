@@ -3137,7 +3137,7 @@ function drawLabel(text, cx, cy, color, size) {
    等角投影下物件深度 = x+y；玩家深度較小（在物件後方）且螢幕水平位置
    與物件重疊時，物件目標 alpha 0.45 平滑趨近，離開遮擋區恢復 1。
    僅影響繪製，碰撞（walkable/moveEntity）完全不變。 */
-var OCCLUSION_1041 = { boulder: [54, 3.4], giantTree: [70, 4.4], ruins: [60, 4], brokenCart: [64, 3.4], campfire: [36, 2.8], stall: [60, 3.6], workshop: [66, 3.8], furnace: [36, 3.2], building: [60, 3.8], lakeHouse: [60, 3.8], krumlovHouse: [60, 3.8], castleKeep1047: [74, 4.4], castleTower1047: [54, 3.8], harborBoat1047: [62, 3.4], cliffFace1047: [84, 4.6], harborDock1047: [52, 3.2], lamp: [22, 3.4], lantern: [22, 3.4], crystalLamp: [24, 3.4], goldPillar: [26, 3.6], arch1041: [66, 3.6], sakuraTree: [56, 3.8], elfTree: [60, 4], iceCrystal: [30, 3.4], glowShroom: [30, 3.2], torii: [64, 3.8], torii368: [86, 4.2] };
+var OCCLUSION_1041 = { boulder: [54, 3.4], giantTree: [70, 4.4], ruins: [60, 4], brokenCart: [64, 3.4], campfire: [36, 2.8], stall: [60, 3.6], workshop: [66, 3.8], furnace: [36, 3.2], building: [60, 3.8], lakeHouse: [60, 3.8], krumlovHouse: [60, 3.8], caravanHouse379: [66, 3.8], castleKeep1047: [74, 4.4], castleTower1047: [54, 3.8], harborBoat1047: [62, 3.4], cliffFace1047: [84, 4.6], harborDock1047: [52, 3.2], lamp: [22, 3.4], lantern: [22, 3.4], crystalLamp: [24, 3.4], goldPillar: [26, 3.6], arch1041: [66, 3.6], sakuraTree: [56, 3.8], elfTree: [60, 4], iceCrystal: [30, 3.4], glowShroom: [30, 3.2], torii: [64, 3.8], torii368: [86, 4.2] };
 function occlusionAlpha1041(d) {
   const cfg = OCCLUSION_1041[d.kind];
   if (!cfg || !S.player) { d._occA1041 = 1; d._occluding1041 = false; return 1; }
@@ -3661,6 +3661,12 @@ function drawDecor(d) {
     ctx.arc(cx, cy - 102, 7, 0, 7);
     ctx.fill();
     ctx.restore();
+  } else if (d.kind === "caravanHouse379") { /* 3-7-9 商隊房子圖(情報官旁),取代幾何佔位 */
+    ctx.fillStyle = "rgba(0,0,0,.35)";
+    ctx.beginPath(); ctx.ellipse(cx, cy, 52, 13, 0, 0, 7); ctx.fill();
+    const _ch379 = SpriteAssets.getProp("caravan_house379");
+    if (_ch379) { const _w379 = 132, _h379 = _w379 * _ch379.height / _ch379.width; ctx.drawImage(_ch379, cx - _w379 / 2, cy - _h379 + 6, _w379, _h379); }
+    else { ctx.fillStyle = "#f3e2c2"; ctx.fillRect(cx - 44, cy - 62, 88, 62); ctx.fillStyle = "#c63a2e"; ctx.beginPath(); ctx.moveTo(cx - 52, cy - 60); ctx.lineTo(cx, cy - 104); ctx.lineTo(cx + 52, cy - 60); ctx.closePath(); ctx.fill(); }
   } else if (d.kind === "krumlovHouse") { /* 10-4-1：庫倫諾夫彩色山牆／橘瓦歐式屋 */
     const walls1041 = th2.walls, roofs1041 = th2.roofs; /* 10-4-5：粉彩山牆/深紅磚/灰綠石/白石依群系 */
     const wall = walls1041[d.palette || 0], roof = roofs1041[d.palette || 0], w = 88, h = 62;
@@ -5365,6 +5371,8 @@ function draw() {
         drawExitPortal(p);
       } else if (p.kind === "chestRoom220" || p.kind === "dualChest376") {
         drawTreasureChest({ x: p.x, y: p.y, opened: p.opened });
+      } else if (p.kind === "duduCaravan375") { /* 3-7-9 房子本體走decor商隊圖,prop只留名牌 */
+        const _s379 = worldToScreen(p.x, p.y); drawLabel(p.label, _s379.x + S.W / 2 + S.cam.x, _s379.y + S.H / 2 + S.cam.y - 118, p.color, 12);
       } else if (p.kind === "chestRoomExit220") {
         drawExitStairs({ x: p.x, y: p.y, label: p.label });
       } else
@@ -5437,11 +5445,11 @@ function draw() {
       ctx.fillStyle = "rgba(0,0,0,.3)";
       ctx.beginPath(); ctx.ellipse(_c220.x, _c220.y, 20, 8, 0, 0, 7); ctx.fill();
       /* 3-2 翻滾修幀：roll1 為伸展起始幀與蜷曲幀重心差過大造成跳動，改蜷曲幀 2-3-4-3 往返＋重心對齊＋連續搖滾旋轉/壓縮，節奏連貫 */
-      const _rollSeq32 = [2,3,4,3], _rollIdx32 = _rollSeq32[Math.floor(S.time*6)%4];
-      const _cent32 = { roll2:[3.0,10.1], roll3:[-0.5,10.3], roll4:[1.0,12.4], walk1:[-2.4,7.9], walk2:[-0.3,8.8], run1:[0,8.5], run2:[0,8.5], run3:[0,8.0] }; /* DV3複驗修正 x 符號 */ /* 依資產 alpha 重心量測換算 52px 偏移 */
+      const _rollSeq32 = [1,2,3,4], _rollIdx32 = _rollSeq32[Math.floor(S.time/0.45)%4]; /* 3-7-9 滾地四幀頭往右,每幀450ms */
+      const _cent32 = { roll1:[-3.6,4.0], roll2:[3.0,10.1], roll3:[-0.5,10.3], roll4:[1.0,12.4], walk1:[-2.4,7.9], walk2:[-0.3,8.8], run1:[0,8.5], run2:[0,8.5], run3:[0,8.0] }; /* DV3複驗修正 x 符號 */ /* 依資產 alpha 重心量測換算 52px 偏移 */
       const _frameKey32 = _d220.rolling31 ? "roll"+_rollIdx32 : _d220.moving ? "run"+[1,2,3,2][Math.floor(S.time*6)%4] : null; /* 3-6-11 嘟嘟移動還原跑步幀run1-2-3-2 */
       recordWalk364("dudu", { moving: !!(_d220.moving || _d220.rolling31), frame: _frameKey32 || "idle",
-        fps: _frameKey32 ? 6 : 0, frames: _d220.rolling31 ? 4 : 3, flip: Math.cos(_d220.face) < 0,
+        fps: _frameKey32 ? (_d220.rolling31 ? 1000/450 : 6) : 0, frames: _d220.rolling31 ? 4 : 3, flip: Math.cos(_d220.face) < 0,
         mode: "image", scene: S.player.scene }); /* 3-6-4 嘟嘟幀記錄(既有步頻不變) */
       const _img220 = (_frameKey32 ? anim31Img("dudu_"+_frameKey32) : null) || SpriteAssets.getProp("dudu_sprite");
       if (_img220) {
@@ -5453,7 +5461,7 @@ function draw() {
         ctx.translate(_c220.x, _c220.y - _rect362.contentH / 2 - _bob220);
         if (Math.cos(_d220.face) < 0) ctx.scale(-1, 1);
         ctx.translate(_off32[0] * 0.6, _off32[1] * 0.6); /* DV3：偏移在 flip 內，左右朝向一致 */
-        if (_d220.rolling31) { ctx.rotate(Math.sin(S.time*6)*0.22); const _sq32 = 1 + Math.sin(S.time*12)*0.05; ctx.scale(_sq32, 2-_sq32 > 1.05 ? 0.95 : 1/Math.sqrt(_sq32)); }
+        if (_d220.rolling31) { ctx.rotate(Math.sin(S.time*3.49)*0.22); const _sq32 = 1 + Math.sin(S.time*6.98)*0.05; /* 3-7-9 搖滾同步1.8s一圈 */ ctx.scale(_sq32, 2-_sq32 > 1.05 ? 0.95 : 1/Math.sqrt(_sq32)); }
         ctx.translate(-_c220.x, -(_c220.y - _rect362.contentH / 2 - _bob220));
         ctx.drawImage(_img220, _rect362.x, _rect362.y, _rect362.w, _rect362.h);
         ctx.restore();
