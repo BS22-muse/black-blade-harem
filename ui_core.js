@@ -2002,6 +2002,7 @@ function openVersion() {
   /* changelog 依 build 歸版（同版多筆併入同一顆按鈕） */
   for (const c of VERSION_INFO.changelog || [])
     addEntry(String(c.build).replace(/^Build\s+/, "Build "), "<p style=\"margin:10px 0;line-height:1.65\"><b>" + c.build + "</b><br>" + String(c.note).split("；").join("；<br>") + "</p>");
+  entries.sort((a,b)=>((b.ver.startsWith("3-6-")?1:0)-(a.ver.startsWith("3-6-")?1:0)) || String(b.ver).localeCompare(String(a.ver),undefined,{numeric:true})); /* 3-6-12 最新版置頂 */
   const p = S.player || {}, bmh = p.bossMaxHit || {};
   let h = '<div class="verWrap1064" style="max-height:76vh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding-right:4px">';
   h += "<h2>ℹ️ 版本與更新日誌</h2><p>當前版本：<b>" + VERSION_INFO.label + "</b>（每版一顆按鈕，點開看更新內容、再點收合；預設全收合）</p>";
@@ -2054,27 +2055,29 @@ function intro33Lock(ms) { intro33.lockUntil = Date.now() + (ms || 350); }
 function intro33Locked() { return Date.now() < intro33.lockUntil; }
 /* 3-6-10 對話左右立繪:塔主黑咲玲奈黑化半身左(去背 bust_reina_dark3610,失敗退原塔主半身 bust_reina_architect)、男主大半身右,說話者搖動;斗篷剪影 SVG 已移除 */
 var INTRO_TOWER_BUST3610 = "./assets/busts/bust_reina_dark3610.webp";
+var INTRO_TOWN_BUST3611 = "./assets/busts/bust_reina_town3611.webp"; /* 3-6-11 進主城後紅白半身 */
 function dlgHeroSideHtml365(nameOverride) { /* 3-6-5 男主右側立繪(既有大半身,失敗退小圖再退隱藏不破圖) */
   let src = "./assets/busts/bust_captain.webp", fb = "./assets/chars/char_captain.webp", name = nameOverride || "轉生者";
   try { const hp = heroPortrait(); if (hp) { src = hp.bust || hp.src || src; fb = hp.src || fb; if (!nameOverride) name = (S.player && (S.player.playerName || S.player.name)) || name; } } catch (e) {}
   return '<figure class="dlgSide365 dlgHero365" data-side365="hero"><img src="' + src + '" alt="男主" data-fallback-src="' + fb + '" onerror="if(this.dataset.fallbackSrc&&!this.dataset.tried365){this.dataset.tried365=1;this.src=this.dataset.fallbackSrc}else{this.closest(\'figure\').style.display=\'none\'}"><figcaption>' + name + "</figcaption></figure>";
 }
-function introDuo365(speaker) { /* speaker:塔主/轉生者/其他(旁白雙靜止微暗) */
-  const towerTalk = speaker === "塔主", heroTalk = !towerTalk && !!speaker && speaker !== "旁白" && speaker !== "系統";
+function introDuo365(speaker, phase) { /* phase:tower=黑化圖標籤塔主,town=紅白圖標籤黑咲玲奈 */
+  const _town3611 = phase === "town";
+  const towerTalk = speaker === "塔主" || speaker === "黑咲玲奈", heroTalk = !towerTalk && !!speaker && speaker !== "旁白" && speaker !== "系統";
   const duo = obEl("div", null, "dlgDuo365");
   const left = obEl("figure", null, "dlgSide365 dlgTower365" + (towerTalk ? " dlgTalk365" : " dlgDim365"));
   left.dataset.side365 = "tower"; left.setAttribute("aria-hidden", "true");
-  left.innerHTML = '<img src="' + INTRO_TOWER_BUST3610 + '" alt="塔主・黑咲玲奈（黑化半身）" data-tower-bust3610="1" onerror="if(!this.dataset.tried3610){this.dataset.tried3610=1;this.src=&quot;./assets/busts/bust_reina_architect.png&quot;}else{this.style.display=&quot;none&quot;}">' + "<figcaption>塔主・黑咲玲奈</figcaption>";
+  left.innerHTML = '<img src="' + (_town3611 ? INTRO_TOWN_BUST3611 : INTRO_TOWER_BUST3610) + '" alt="' + (_town3611 ? "黑咲玲奈" : "塔主") + '" data-tower-bust3610="1" onerror="if(!this.dataset.tried3610){this.dataset.tried3610=1;this.src=&quot;./assets/busts/bust_reina_architect.png&quot;}else{this.style.display=&quot;none&quot;}">' + "<figcaption>" + (_town3611 ? "黑咲玲奈" : "塔主") + "</figcaption>";
   const rightWrap = obEl("div"); rightWrap.innerHTML = dlgHeroSideHtml365((S.player && S.player.playerName) || intro33.name || "轉生者");
   const right = rightWrap.firstChild;
   if (right) right.classList.add(heroTalk ? "dlgTalk365" : "dlgDim365");
   duo.appendChild(left); if (right) duo.appendChild(right);
   return duo;
 }
-function intro33Panel(speaker, text, btns) {
+function intro33Panel(speaker, text, btns, phase) {
   const body = document.getElementById("onboardBody"); body.innerHTML = "";
   const panel = obEl("div", null, "obPanel bbhInfo1067 intro33Panel");
-  panel.appendChild(introDuo365(speaker)); /* 3-6-5 左右立繪(開場/進村皆然) */
+  panel.appendChild(introDuo365(speaker, phase)); /* 3-6-5 左右立繪(開場/進村皆然) */
   if (speaker) panel.appendChild(obEl("h2", speaker));
   panel.appendChild(obEl("p", text));
   const row = obEl("div", null, "bbhInfoBtnRow1067");
@@ -2133,14 +2136,14 @@ function intro33ColorTown() { intro33Set("TRANSITION_COLOR_TOWN"); intro33Lock(1
   document.getElementById("onboardBody").innerHTML = "";
   setTimeout(() => { ob.classList.remove("beam"); intro33TownBackdrop(); intro33Arrival(); }, 1200); }
 function intro33Arrival() { intro33Set("TOWN_ARRIVAL_LINE");
-  intro33Panel("轉生者", "這是哪？", [{ label: "繼續 ▶", id: "intro33ArrivalNext", fn: () => intro33Reception(0) }]); }
+  intro33Panel("轉生者", "這是哪？", [{ label: "繼續 ▶", id: "intro33ArrivalNext", fn: () => intro33Reception(0) }], "town"); }
 function intro33Reception(i) { intro33Set("TOWN_RECEPTION_NAME");
   const lines = ["嗨，又是一個轉生者嗎？", "你的名字是什麼？"];
-  if (i < lines.length) { intro33Panel("塔主", lines[i], [{ label: "繼續 ▶", id: "intro33ReceptNext", fn: () => intro33Reception(i + 1) }]); return; }
+  if (i < lines.length) { intro33Panel("黑咲玲奈", lines[i], [{ label: "繼續 ▶", id: "intro33ReceptNext", fn: () => intro33Reception(i + 1) }], "town"); return; }
   const body = document.getElementById("onboardBody"); body.innerHTML = "";
   const panel = obEl("div", null, "obPanel bbhInfo1067 intro33Panel");
-  panel.appendChild(introDuo365("塔主")); /* 3-6-5 命名段同左右立繪,塔主說話搖動 */
-  panel.appendChild(obEl("h2", "塔主")); panel.appendChild(obEl("p", "你的名字是什麼？"));
+  panel.appendChild(introDuo365("黑咲玲奈", "town")); /* 3-6-5 命名段同左右立繪,塔主說話搖動 */
+  panel.appendChild(obEl("h2", "黑咲玲奈")); panel.appendChild(obEl("p", "你的名字是什麼？"));
   const input = document.createElement("input"); input.id = "intro33Name"; input.maxLength = ONBOARDING_FLOW.maxNameLen; input.value = "轉生者";
   panel.appendChild(input);
   /* 3-4 命名彈窗精簡：移除披風快選，僅輸入框+確認/取消 */
@@ -2157,9 +2160,9 @@ function intro33Reception(i) { intro33Set("TOWN_RECEPTION_NAME");
   try { input.focus({ preventScroll: true }); input.select(); } catch (_) {}
 }
 function intro33Choice() { intro33Set("TOWN_INTRO_CHOICE");
-  intro33Panel("塔主", "需要跟你介紹這個世界嗎？", [
+  intro33Panel("黑咲玲奈", "需要跟你介紹這個世界嗎？", [
     { label: "跳過劇情", id: "intro33Skip", fn: () => intro33Ready("SKIP") },
-    { label: "開始主線劇情", id: "intro33Main", fn: () => intro33Ready("MAIN_STORY") }]); }
+    { label: "開始主線劇情", id: "intro33Main", fn: () => intro33Ready("MAIN_STORY") }], "town"); }
 function intro33Ready(choice) { intro33Set("TOWN_READY");
   if (!intro33.townReady) { clearAllSaves(); S.player = newPlayer(); } /* 3-4 已在城鎮底圖則沿用同一玩家/場景 */
   S.player.playerName = intro33.name || "轉生者"; S.player.name = S.player.playerName;

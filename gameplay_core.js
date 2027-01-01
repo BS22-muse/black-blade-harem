@@ -1317,7 +1317,7 @@ function enterScene(scene, floor, opts) {
     /* 10-4-1：城鎮物件統一碰撞（建築/山牆屋/攤位/熔爐/路燈/拱門雙柱不可穿越，拱門中央可通行） */
     S.map.townSolids1041 = [...(S.map.decor || []).filter((d) => townSolidRadius1041(d.kind) > 0).map((d) => ({ x: d.x, y: d.y, r: townSolidRadius1041(d.kind) * (d.scale1066 || 1), kind: d.kind })), { x: 14.85 * townScale1066(S.player.floor), y: 12.35 * townScale1066(S.player.floor), r: 0.34 * (S.player.floor === 1 ? 1.6 : 1), kind: "archPillar" }, { x: 16.75 * townScale1066(S.player.floor), y: 12.35 * townScale1066(S.player.floor), r: 0.34 * (S.player.floor === 1 ? 1.6 : 1), kind: "archPillar" }]; /* 10-6-6 碰撞實體跟新尺度 */
     if (S.player.floor === 1)
-      S.map.props.push({ x: 45, y: 27.6, label: "白鳥奏・情報代理（E）" /* 3-6-10 名牌/小圖對應:本人白鳥奏 spriteKind=squad(npc_broker_kanade),kind 保留 npc_info 情報功能 */, kind: "npc_info", spriteKind: "squad", color: "#FFD76A", resident: true, proxy: true });
+      S.map.props.push({ x: 45, y: 27.6, label: "夜月薰・情報（E）" /* 3-6-10 名牌/小圖對應:本人白鳥奏 spriteKind=squad(npc_broker_kanade),kind 保留 npc_info 情報功能 */, kind: "npc_info", color: "#FFD76A", resident: true /* 3-6-11 情報本人夜月薰,白鳥奏主線回報分開 */ });
     if (S.player.floor === 8) /* 10-3-1 成就專攻修復：解鎖後仍駐守，駐守劇情不永久錯過 */
       S.map.props.push({ x: T.storySpots.story.x, y: T.storySpots.story.y, label: "馴獸使少女（E）", kind: "questPartnerTamer", color: "#e88ab0", resident: true, charId: "PARTNER_TAMER" });
     if ([1, 3, 5, 9, 10].includes(S.player.floor))
@@ -1903,8 +1903,8 @@ function openFunctionalNpc(p) {
     return false;
   logMsg("npc", npcLines[kind] || npcLines.shopItem || "");
   const _story = findStoryScriptForProp(p);
-  return openNpcHub(p.proxy ? "squad" : kind, { /* 3-6-10 情報代理 hub 頭像/名字=白鳥奏(與名牌/小圖一致),情報功能不變 */
-    greeting: p.proxy ? "夜月薰的情報委託，我先代理——編隊與情報都在這裡，活著攻下下一層。" : undefined,
+  return openNpcHub(kind, { /* 3-6-10 情報代理 hub 頭像/名字=白鳥奏(與名牌/小圖一致),情報功能不變 */
+    greeting: undefined,
     hasQuest: npcHasQuest(kind),
     shopLabel: sm[0],
     shopWindow: kind === "shopItem" || kind === "shopEquip", /* 10-5 道具/武具商店走紅色獨立視窗 */

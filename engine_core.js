@@ -1313,7 +1313,7 @@ var SpriteAssets = {
       tier2.push(["mob:" + k, { src: "./assets/mobs/" + ASSET_CONFIG.MOBS[k] + ".webp", scale: (ASSET_CONFIG.MOB_ART_1068 && ASSET_CONFIG.MOB_ART_1068[k] && ASSET_CONFIG.MOB_ART_1068[k].scale) || 1, offsetY: 0, flipDefault: false }]); /* 10-6-8 怪物scale倍率表 */
     for (const k of Object.keys(ASSET_CONFIG.BOSSES))
       tier2.push(["boss:" + k, ASSET_CONFIG.BOSSES[k]]);
-    for (const e31 of anim31Entries()) tier2.push(e31); /* 3-1 動畫幀預載（bulk 最後，不擋主城 NPC） */
+    for (const e31 of anim31Entries()) (/^anim:ny_(hero_full_sm|full_sm_|run_)/.test(e31[0]) ? tier0 : tier2).push(e31); /* 3-6-11 新年套裝地圖小圖(idle/跑) tier0 先載,切換即換圖;其餘動畫 bulk */
     return { tier0, rest: tier1.concat(tier2) };
   },
   loadAll() {
@@ -1563,7 +1563,9 @@ function drawHero(e, id, r, isPlayer, cx, cy) {
     const _down = e.down || isPlayer && S.player.dead, _bob = _down ? 0 : Math.sin(S.time * 9 + (e.x + e.y) * 2) * 1.6;
     /* 3-6-3:contain 統一框(主角48x70/搭檔48x68,跑/攻幀同框)、腳底貼 cy+bob、內容中心對齊 cx */
     const _rect = rectFor363(_simg, isPlayer ? HEIGHT362.player : HEIGHT362.partner, BOX363.adultW, cx, cy - (e.z || 0) * 40 + _bob, spriteFlip(e, _scfg));
-    if (nyEquipped36()) { /* 3-6-9 DV量測:朝右定版圖左右翻轉(右移不翻/左移鏡像) */
+    if (nyEquipped36()) { /* 3-6-11 DV量測:地圖小圖來源(idle=384x576新年小全身/跑=192x256 sheet格) */
+      S._nyMap3611 = S._nyMap3611 || {};
+      S._nyMap3611[isPlayer ? "leader" : "partner"] = { id, imgW: _simg.naturalWidth || _simg.width, imgH: _simg.naturalHeight || _simg.height, t: S.time };
       S._flip369 = S._flip369 || {};
       S._flip369[isPlayer ? "leader" : "partner"] = { id, face: e.face, flip: _rect.flip,
         imgW: _simg.naturalWidth || _simg.width, imgH: _simg.naturalHeight || _simg.height, t: S.time };
@@ -5414,16 +5416,16 @@ function draw() {
       ctx.beginPath(); ctx.ellipse(_c220.x, _c220.y, 20, 8, 0, 0, 7); ctx.fill();
       /* 3-2 翻滾修幀：roll1 為伸展起始幀與蜷曲幀重心差過大造成跳動，改蜷曲幀 2-3-4-3 往返＋重心對齊＋連續搖滾旋轉/壓縮，節奏連貫 */
       const _rollSeq32 = [2,3,4,3], _rollIdx32 = _rollSeq32[Math.floor(S.time*6)%4];
-      const _cent32 = { roll2:[3.0,10.1], roll3:[-0.5,10.3], roll4:[1.0,12.4], walk1:[-2.4,7.9], walk2:[-0.3,8.8] }; /* DV3複驗修正 x 符號 */ /* 依資產 alpha 重心量測換算 52px 偏移 */
-      const _frameKey32 = _d220.rolling31 ? "roll"+_rollIdx32 : _d220.moving ? "walk"+(1+Math.floor(S.time*6)%2) : null;
+      const _cent32 = { roll2:[3.0,10.1], roll3:[-0.5,10.3], roll4:[1.0,12.4], walk1:[-2.4,7.9], walk2:[-0.3,8.8], run1:[0,8.5], run2:[0,8.5], run3:[0,8.0] }; /* DV3複驗修正 x 符號 */ /* 依資產 alpha 重心量測換算 52px 偏移 */
+      const _frameKey32 = _d220.rolling31 ? "roll"+_rollIdx32 : _d220.moving ? "run"+[1,2,3,2][Math.floor(S.time*6)%4] : null; /* 3-6-11 嘟嘟移動還原跑步幀run1-2-3-2 */
       recordWalk364("dudu", { moving: !!(_d220.moving || _d220.rolling31), frame: _frameKey32 || "idle",
-        fps: _frameKey32 ? 6 : 0, frames: _d220.rolling31 ? 4 : 2, flip: Math.cos(_d220.face) < 0,
+        fps: _frameKey32 ? 6 : 0, frames: _d220.rolling31 ? 4 : 3, flip: Math.cos(_d220.face) < 0,
         mode: "image", scene: S.player.scene }); /* 3-6-4 嘟嘟幀記錄(既有步頻不變) */
       const _img220 = (_frameKey32 ? anim31Img("dudu_"+_frameKey32) : null) || SpriteAssets.getProp("dudu_sprite");
       if (_img220) {
         /* 3-6-3:嘟嘟 contain 40x32(吉祥物略小,走/滾幀同框寬40)、腳底貼 cy-bob、內容中心對齊;
            重心偏移保留等比縮放,翻滾旋轉以實際內容中心為軸 */
-        const _rect362 = rectFor363(_img220, HEIGHT362.dudu, BOX363.duduW, _c220.x, _c220.y - _bob220, Math.cos(_d220.face) < 0);
+        const _rect362 = rectFor363(_img220, 28, 56, _c220.x, _c220.y - _bob220, Math.cos(_d220.face) < 0); /* 3-6-11 嘟嘟統一尺寸:56x28框,站立30x28/跑56x25/滾31x28,高度接近不跳變(原40x32跑僅40x18) */
         const _off32 = _cent32[_frameKey32] || [0,0];
         ctx.save();
         ctx.translate(_c220.x, _c220.y - _rect362.contentH / 2 - _bob220);
@@ -5433,7 +5435,8 @@ function draw() {
         ctx.translate(-_c220.x, -(_c220.y - _rect362.contentH / 2 - _bob220));
         ctx.drawImage(_img220, _rect362.x, _rect362.y, _rect362.w, _rect362.h);
         ctx.restore();
-        recordHeight362("dudu", { label: "嘟嘟（點我）", target: HEIGHT362.dudu, contentH: _rect362.contentH,
+        S._duduSize3611 = { frame: _frameKey32 || "idle", contentW: _rect362.contentW, contentH: _rect362.contentH };
+        recordHeight362("dudu", { label: "嘟嘟（點我）", target: 28, contentH: _rect362.contentH,
           contentW: _rect362.contentW, boxW: BOX363.duduW, boxH: HEIGHT362.dudu, bound: _rect362.bound363, centerGap: 0,
           contentTop: _rect362.contentTop, footY: _rect362.footY, cy: _c220.y, footGap: _rect362.footY - _c220.y, mode: "image" });
       } /* 3-2 標籤改最上層繪製（見 drawables 後 overlay），被柱遮住也看得到 */
@@ -5490,7 +5493,7 @@ function draw() {
     ctx.strokeStyle = "rgba(255,150,200," + (0.55 + 0.35*Math.sin(S.time*4)) + ")"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.ellipse(_c32.x, _c32.y, 22 + Math.sin(S.time*4)*2, 9, 0, 0, 7); ctx.stroke();
     let _dTop363 = _c32.y - HEIGHT362.dudu;
-    if (_im32) { const _gr362 = rectFor363(_im32, HEIGHT362.dudu, BOX363.duduW, _c32.x, _c32.y, false);
+    if (_im32) { const _gr362 = rectFor363(_im32, 28, 56, _c32.x, _c32.y, false); /* 3-6-11 同統一框 */
       _dTop363 = _gr362.contentTop; } /* 3-6-10 嘟嘟殘影清除:移除最上層 alpha.32 idle 疊圖(與走/滾幀+bob+翻面不一致造成殘影),只留脈動圈+名牌置頂 */
     S._duduGhost3610 = false;
     const _dl362 = drawLabel("嘟嘟（點我）", _c32.x, _dTop363 - 12, "#ffd8ec", 12); /* 3-6-3 名牌貼實際內容頭頂 */
