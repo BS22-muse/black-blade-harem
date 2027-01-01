@@ -51,7 +51,7 @@ function pollPad(){
     if(pressed!==!!prevBtn[b]){ sendKey(BTN[b][0],BTN[b][1],pressed); prevBtn[b]=pressed; }
   }
 }
-function startPad(){ if(rafId===null){ if(padState) padState.textContent="手把：已連接（左搖桿移動 A普攻 B閃避 X劍技一 Y劍技二 LB換位 RB奧義 LT疾跑 RT普攻 Start選單）"; if(padState) padState.className="padOn"; pollPad(); } }
+function startPad(){ if(rafId===null){ if(padState) padState.textContent="手把：已連接（左搖桿移動 A普攻 B閃避 X戰技一 Y戰技二 LB換位RB奧義 LT疾跑 RT普攻 Start選單）"; if(padState) padState.className="padOn"; pollPad(); } }
 function stopPad(){
   if(rafId!==null){ cancelAnimationFrame(rafId); rafId=null; }
   for(var k in prevAxis){ if(prevAxis[k]) sendKey(k,"Key"+k.toUpperCase(),false); prevAxis[k]=false; }

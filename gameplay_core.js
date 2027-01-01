@@ -1,5 +1,5 @@
 // 10-5-7（承接 10-5-6；原 10-5-3R）
-// gameplay_core.js — 玩法系統（根目錄）：移動/劍技/怪物領主 AI/換位/任務/經濟/鍛造/GM（由 10-5-3 託管單檔 bundle gameplay_core 區段拆出，數值不改）。
+// gameplay_core.js — 玩法系統（根目錄）：移動/戰技/怪物領主 AI/換位/任務/經濟/鍛造/GM（由 10-5-3 託管單檔 bundle gameplay_core 區段拆出，數值不改）。
 
 import { NPC_INFO_QUEST_CONFIG, BALANCE_1026, BOSS_CONFIG, BOSS_DROPS, CHARACTER_ROSTER, CHARACTER_STORIES, CHARACTER_STORY_LINES, CONFIG, FLOOR_THEMES, ITEM_CONFIG, LANDMARK_LAYOUT, LOOT_TABLES, MAIN_QUESTS, MAX_MOVE_SPEED, MEDAL_CONFIG, MIN_RECOVERY_TIME, MONSTER_CONFIG, NPC_CONFIG, POTION_TIERS_1023, RABBIT_CFG, RARITY_TIERS, SCENE_CONFIG, SHOP_CONFIG, SIDE_QUESTS, SIGNATURE_GEAR, SPEED_MULT, STORY_SCRIPTS, TOWN_RIVER_1041, townConfig1066, townScale1066, townRiverBridges1066, TUTORIAL_Q0, UPGRADE_CONFIG, VFX_CONFIG, VFX_SKILL_OF, VFX_ULT_OF, WEAPON_TYPES, WEAPON_TYPE_OF, achBossHit, achEvent, beginBattle, biomeForFloor1045, bossExtraGuaranteeCount, bossGuaranteeDowngrades, bossLastAttackItemFor, capGuaranteedRarityItem, downgradeGuaranteedItem, endBattle, equipmentDropChance, forgeMatDropsForFloor, forgeTierFor, getUpgradeLv, grantQuestRewardItem, noteBattleAggro, questRewardCol, questStateOf, rarityOfItem, rarityWeightsFor, rollEquipmentDrop, salvageYieldFor, salvageYieldText, scaledCol, sellPriceFor, setUpgradeLv, townRiverCenterY1041, townSolidRadius1041, fieldRiverAt1065, fieldShapeBlocked1065, FIELD_SHAPE_1065, fieldRiverCenterX1065, townThemeForFloor, uniqueGuaranteedItem, dvGmEnabled } from './data/index.js?v=step8-1230';
 import { S, SoundSynth, TileAssets, angDiff, clamp, dist, fogActive, hasLOS, hash2, joyVec, keys, line, mouseWorld, moveEntity, mulberry, save, screenToWorld, trapPhaseAt, walkable } from './engine_core.js?v=step8-1230';
@@ -145,7 +145,7 @@ function ensureTeamState() {
     p.teamUnlocked = true;
   return !!p.teamUnlocked;
 }
-var TEAM_LOCK_TEXT = "組隊/換位 將於第 3 層記憶守護者事件後開放（F1-F2 單人冒險；艾比 PARTNER_RAPIER 於 F2 迷宮相遇、艾莉兒 PARTNER_SMITH 於 F3 野外相遇，F3 後正式編隊）";
+var TEAM_LOCK_TEXT = "組隊/換位將於第 3 層記憶守護者事件後開放（F1-F2 單人冒險；艾比 PARTNER_RAPIER 於 F2 迷宮相遇、艾莉兒 PARTNER_SMITH 於 F3 野外相遇，F3 後正式編隊）";
 function unlockChar(id, msg) {
   if (!CHARACTER_ROSTER[id])
     return false;
@@ -231,7 +231,7 @@ function trySwap() {
   if ((S.player.switchCd || 0) > 0)
     return rej("換位冷卻中 " + S.player.switchCd.toFixed(1) + "秒");
   if (S.player.stun > 0 || S.player.state !== "idle")
-    return rej("劍技硬直中無法 換位（防取消硬直）");
+    return rej("戰技硬直中無法 換位（防取消硬直）");
   if (!walkable(S.partner.x, S.partner.y) || !walkable(S.player.x, S.player.y) || !hasLOS(S.player, S.partner))
     return rej("換位失敗：目標位置不可站立或隔牆");
   syncCharState();
@@ -550,7 +550,7 @@ function newPlayer() {
     level: 1,
     exp: 0,
     col: 100,
-    playerName: "轉生者", name: "轉生者", onboarding: { step: "INTRO_BEACH", introChoice: null }, /* 3-3 */
+    playerName: "先鋒者", name: "先鋒者", onboarding: { step: "INTRO_BEACH", introChoice: null }, /* 3-3 */
     capeColor: "deepBlue",
     hasSeenIntro: false,
     hasSeenFieldGuide: false,
@@ -1301,6 +1301,8 @@ function enterScene(scene, floor, opts) {
     S.player.hasSeenFieldGuide = true;
   }
   S.player.scene = scene;
+  if (S._mimic376 && scene !== "LABYRINTH") resetMimic376("scene"); /* 3-7-6 封閉房離場/重登重置回安全狀態,未領取保留 */
+  else if (!S._mimic376 && S.player.storyFlags && S.player.storyFlags.f3_mimic_room_locked) S.player.storyFlags.f3_mimic_room_locked = false; /* 重登殘留鎖旗標清掉 */
   S._sceneLockUntil34 = Date.now() + 900; /* 3-4 場景切換鎖：防出城後E連觸回城抖動 */
   if (floor)
     S.player.floor = floor;
@@ -1319,7 +1321,7 @@ function enterScene(scene, floor, opts) {
     if (S.player.floor === 1)
       S.map.props.push({ x: 45, y: 27.6, label: "夜月薰・情報（E）" /* 3-6-10 名牌/小圖對應:本人白鳥奏 spriteKind=squad(npc_broker_kanade),kind 保留 npc_info 情報功能 */, kind: "npc_info", color: "#FFD76A", resident: true /* 3-6-11 情報本人夜月薰,白鳥奏主線回報分開 */ });
     if (S.player.floor === 8) /* 10-3-1 成就專攻修復：解鎖後仍駐守，駐守劇情不永久錯過 */
-      S.map.props.push({ x: T.storySpots.story.x, y: T.storySpots.story.y, label: "馴獸使少女（E）", kind: "questPartnerTamer", color: "#e88ab0", resident: true, charId: "PARTNER_TAMER" });
+      S.map.props.push({ x: T.storySpots.story.x, y: T.storySpots.story.y, label: "艾波（E）", kind: "questPartnerTamer", color: "#e88ab0", resident: true, charId: "PARTNER_TAMER" });
     if ([1, 3, 5, 9, 10].includes(S.player.floor))
       S.map.props.push({ x: T.storySpots.questBlack.x, y: T.storySpots.questBlack.y, label: "波琳（E）", kind: "questBlack", color: "#8a9ac2" });
     if (S.player.floor === 4) /* 10-3-1 成就專攻修復：同上 */
@@ -1398,7 +1400,14 @@ function enterScene(scene, floor, opts) {
       S.player.x = T.spawn.x;
       S.player.y = T.spawn.y;
     }
-    resetDuduHome35(); /* 3-5 進主城嘟嘟回出生/傳送門間空曠家點，進城即可見 */
+    { const _st375 = duduStage375(), _a375 = _duduAnchor375(); /* 3-7-5 駐點prop */
+      if (_st375 === "relic") S.map.props.push({ x: _a375.x - 1.1, y: _a375.y - 0.6, label: "冒險者遺物箱（E）", kind: "duduRelic375", color: "#c9a86a", resident: true });
+      else S.map.props.push({ x: _a375.x - 1.4, y: _a375.y - 0.8, label: _st375 === "rescue" ? "緹娜的商隊房屋・尋回中（E）" : _st375 === "apple" ? "緹娜的商隊房屋・回訪點（E）" : "緹娜的商隊房屋（E）", kind: "duduCaravan375", color: "#e8c98a", resident: true });
+      if (_st375 === "apple" && !S.map.props.some((p) => p.kind === "questPartnerTamer"))
+        S.map.props.push({ x: _a375.x + 1.2, y: _a375.y - 0.6, label: "艾波（E）", kind: "questPartnerTamer", color: "#e88ab0", resident: true, charId: "PARTNER_TAMER" }); }
+    if (S.player.floor === 3) { const _bc376 = _placeClear35(T.spawn.x - 3.4 * townScale1066(3), T.spawn.y + 1.6 * townScale1066(3), 0.9); /* 3-7-6 F3主城角落/林緣公告旁短劇NPC,不搶白鳥/夜月席次 */
+      S.map.props.push({ x: _bc376.x, y: _bc376.y, label: "鈴鐺旅人・夜影（E）", kind: "blackcat376", color: "#23202e", resident: true }); }
+    resetDuduHome35(); /* 3-5/3-7-5 進主城嘟嘟回階段錨點，進城即可見 */
   } else if (scene === "FIELD") {
     const _lm = landmarkForFloor(S.player.floor, "FIELD");
     const _layout104 = genFieldLayout104(S.player.floor); /* 10-4：隨機迷宮入口＋不可穿越物件＋據點群聚（每次生成重擲） */
@@ -1418,7 +1427,7 @@ function enterScene(scene, floor, opts) {
     if (S.player.floor === 3)
       S.map.props.push({ x: 35, y: 24.5, label: "孤軍奮戰的巨斧戰士（E）", kind: "storyAxe", color: "#FF9100" });
     if (S.player.floor === 8) /* 10-3-1 成就專攻修復：同上 */
-      S.map.props.push({ x: 21, y: 21, label: "馴獸使少女（E）", kind: "questPartnerTamer", color: "#e88ab0" });
+      S.map.props.push({ x: 21, y: 21, label: "艾波（E）", kind: "questPartnerTamer", color: "#e88ab0" });
     S.player.x = 3;
     S.player.y = 3;
     if (opts && opts.spawn === "labEntrance") { /* 10-4：入口每次生成隨機，撤退石階返回本次入口旁合法點（不卡進阻擋物） */
@@ -1539,6 +1548,7 @@ function enterScene(scene, floor, opts) {
         S.map.props.push({ x: _cr220.x, y: _cr220.y, label: "神秘寶箱（E）", kind: "chestRoom220", opened: false });
       }
     }
+    placeDualChest376(m); /* 3-7-6 F3-F20雙寶箱(F3真+假/F4+主+副) */
     if (S.player.floor === 2) {
       const _bd = S.map.bossDoor;
       const _cands = m.rooms.slice(1).filter((r) => Math.hypot(r.x - _bd.x, r.y - _bd.y) > 4 && Math.hypot(r.x - S.map.chest.x, r.y - S.map.chest.y) > 3);
@@ -1552,7 +1562,7 @@ function enterScene(scene, floor, opts) {
             break;
           }
         }
-        S.map.props.push({ x: _ax, y: _ay, label: "受困的艾比（E）", kind: "storyRapier", color: "#FF4081" });
+        S.map.props.push({ x: _ax, y: _ay, label: "艾比（E）", kind: "storyRapier", color: "#FF4081" });
       }
     }
     if (S.player.floor === 3 && m.rooms[2])
@@ -2017,7 +2027,7 @@ function checkChestRoom220() {
    小緋尋訪身影在非主城場景永遠靜止單幀;改為三場景皆小範圍徘徊播多幀走路:
    主城半徑不變,野外/迷宮半徑0.55錨點踱步(受困/任務NPC不離開原地太遠、靠近玩家停下回待機),
    目標與每步皆 walkable 檢查不穿牆。BOSS 房無 NPC prop 不受影響。不改數值/冷卻/存檔。 */
-var NPC_WANDER31 = ["shopItem","shopEquip","forge","squad","gate","npc_info","admin","xiaofeiMerchant","xiaofeiQuest","xiaofeiTeaser36","nyPray361", /* 3-6-1 祈願少女參道巡邏;3-6-4 admin 黑咲玲奈加入徘徊 */ /* 3-5/3-6 小緋錨點小範圍徘徊、靠近停下 */"sideHerbalist","sideCaravan","sideDetective","sideSnowHerbalist","sideFisher10","sideFisher","sideRabbitFest","sideBento","sideRemnant","sideLiberation"];
+var NPC_WANDER31 = ["shopItem","shopEquip","forge","squad","gate","npc_info","admin","xiaofeiMerchant","xiaofeiQuest","xiaofeiTeaser36","nyPray361", /* 3-6-1 祈願少女參道巡邏;3-6-4 admin 黑咲玲奈加入徘徊 */ /* 3-5/3-6 小緋錨點小範圍徘徊、靠近停下 */"blackcat376","sideHerbalist","sideCaravan","sideDetective","sideSnowHerbalist","sideFisher10","sideFisher","sideRabbitFest","sideBento","sideRemnant","sideLiberation"];
 function npcWanderKind32(kind) { /* 3-2 走動擴及女主/劇情/羈絆 NPC */ return !!kind && (NPC_WANDER31.includes(kind) || /^(quest|story|bond_)/.test(kind)); }
 function updateNpcWander31(dt) {
   if (!S.player || !["TOWN","FIELD","LABYRINTH"].includes(S.player.scene) || S.paused || S.player.dead || !S.map || !S.map.props) return;
@@ -2044,6 +2054,46 @@ function updateNpcWander31(dt) {
   }
 }
 
+/* ===== 3-7-5 嘟嘟狀態機（階段式交接，覆蓋3-7-4永久改掛草案）=====
+   F1 relic：遺物箱旁未命名流浪貓，僅讀故事不開任務、不綁定角色。
+   F2-F7 tina：緹娜商隊房屋收留取名嘟嘟常駐（F6緹娜入隊不中斷）。
+   F8 rescue：進F8緹娜觸發救援，商隊房屋暫停常駐（尋回中/空帳本）。
+   F8後 apple：救援完成（boss8）轉交艾波使魔照顧，商隊房屋改回訪點。
+   舊存檔以 unlocked/bossCleared 推導補旗標，存檔key/數值不變。 */
+var DUDU375_LINES = {
+  relic: ["旁白：「主城角落放著一只蒙塵的冒險者遺物箱，旁側的流浪貓守在原地等主人歸來。」","系統：「已記錄遺物箱背景故事（f1_relic_lore_seen）。此階段不開啟收養或救援委託。」"],
+  tina: ["緹娜：「鼻，收到。這箱遺物跟這隻貓我先收進商隊房屋顧著，順便幫牠取名叫嘟嘟。」","旁白：「物種過渡註記——商隊帳本先以流浪貓登錄，待後續歷練與異變交會後再定調使魔形態。」","系統：「嘟嘟常駐於緹娜的商隊房屋（f2_tina_caravan_adopted）。」"],
+  rescue: ["緹娜：「鼻，收到……不好，商隊房屋外的嘟嘟被魔獸擄走、捲進雪原了！先去把牠救回來。」","艾波：「報告~ 救回來之後，嘟嘟的日常照料跟暖爐就交給我吧 ^^」","系統：「商隊房屋暫停嘟嘟常駐（尋回中／空帳本），接續凍原尋跡與冰窟救治。」"],
+  apple: ["艾波：「報告~ 嘟嘟的日常照料跟暖爐交給我，牠現在是我的使魔夥伴 ^^」","緹娜：「鼻，收到。商隊房屋留著，偶爾帶牠回來探望就好。」","系統：「f8_apple_dudu_bound：嘟嘟改在艾波身旁常駐，商隊房屋改為回訪點。」"]
+};
+function ensureDuduState375() {
+  if (!S.player) return "relic";
+  ensureStoryState();
+  const f = S.player.storyFlags, un = S.player.unlocked || 1, bc = S.player.bossCleared || {};
+  if (bc[8] || f.f8_apple_dudu_bound) { f.f8_apple_dudu_bound = true; f.f8_tina_rescue_triggered = true; f.f2_tina_caravan_adopted = true; return "apple"; }
+  if (un >= 8) { f.f2_tina_caravan_adopted = true; f.f8_tina_rescue_triggered = true; return "rescue"; }
+  if (un >= 2 || f.f2_tina_caravan_adopted) { f.f2_tina_caravan_adopted = true; return "tina"; }
+  return "relic";
+}
+function duduStage375() { return ensureDuduState375(); }
+function duduLabel375() { return duduStage375() === "relic" ? "流浪貓（點我）" : "嘟嘟（點我）"; }
+function _duduAnchor375() {
+  const st = duduStage375(), T = townConfig1066(S.player.floor), k = townScale1066(S.player.floor);
+  if (st === "apple") { const ap = (S.map && S.map.props || []).find((p) => p.kind === "questPartnerTamer"); if (ap) return _placeClear35(ap.x + 1.6, ap.y + 0.8, 0.9); }
+  if (st === "tina") return _placeClear35(T.spawn.x + 4.6 * k, T.spawn.y - 1.2 * k, 0.9); /* 商隊房屋門口/窗邊 */
+  if (st === "relic") return _placeClear35(T.spawn.x - 4.2 * k, T.spawn.y - 2.0 * k, 0.9); /* 主城角落遺物箱 */
+  return _duduHome35();
+}
+function openDudu375() {
+  const st = duduStage375();
+  if (st === "apple") unlockAlbum368("dudu_finale_album_650315"); /* 3-7-7 轉交後首次互動拿到最終章紀念照(Toast,防重複) */
+  if (st === "relic") S.player.storyFlags.f1_relic_lore_seen = true;
+  const lines = DUDU375_LINES[st];
+  openStoryModal(st === "relic" ? "冒險者遺物箱" : st === "rescue" ? "緹娜的商隊房屋（尋回中）" : st === "apple" ? "艾波與嘟嘟" : "緹娜的商隊房屋",
+    lines.join("<br>"), [{ label: "知道了", fn: () => {} }], st === "apple" ? "PARTNER_TAMER" : st === "relic" ? null : "PARTNER_MERCHANT_AXE", { lines });
+  save(true);
+  return true;
+}
 function _duduClear32(x, y) { /* 3-2 嘟嘟避開建築/柱群遮擋區：可走且離實體 > 半徑+1.2 */
   if (!walkable(x, y)) return false;
   for (const p of (S.map && S.map.townSolids1041) || []) if (Math.hypot(x-p.x, y-p.y) < (p.r||0.7)+1.2) return false;
@@ -2057,16 +2107,19 @@ function _duduHome35() { /* 3-5 家點：出生點與傳送門之間空曠處，
 }
 function resetDuduHome35() {
   if (!S.player || S.player.scene !== "TOWN") return;
-  const h = _duduHome35();
-  S.dudu220 = { x: h.x, y: h.y, tx: null, ty: null, wait: 0.6, face: 0, moving: false, hx35: h.x, hy35: h.y };
+  if (duduStage375() === "rescue") { S.dudu220 = null; return; } /* 3-7-5 F8救援中暫停常駐 */
+  const h = _duduAnchor375();
+  S.dudu220 = { x: h.x, y: h.y, tx: null, ty: null, wait: 0.6, face: 0, moving: false, hx35: h.x, hy35: h.y, stage375: duduStage375() };
 }
 function ensureDudu220() {
-  if (!S.dudu220) resetDuduHome35();
+  if (S.player && S.player.scene === "TOWN" && duduStage375() === "rescue") { S.dudu220 = null; return null; }
+  if (!S.dudu220 || S.dudu220.stage375 !== duduStage375()) resetDuduHome35();
   return S.dudu220;
 }
 function updateDudu220(dt) {
   if (!S.player || S.player.scene !== "TOWN" || S.paused) return;
   let d = ensureDudu220();
+  if (!d) return; /* 3-7-5 救援中無常駐嘟嘟 */
   if (S.map && (d.x < 1 || d.y < 1 || d.x > S.map.w-1 || d.y > S.map.h-1 || !walkable(d.x, d.y))) { S.dudu220 = null; d = ensureDudu220(); } /* DV1：跨樓層出界/卡實體自動重生 */
   /* 3-1 到主角旁邊開始滾 */
   d.rolling31 = dist(S.player, d) < 1.9;
@@ -2116,9 +2169,132 @@ function meow220() {
     return true;
   } catch (e) { return false; }
 }
+
+/* ===== 3-7-6 F3黑貓團短劇NPC+假寶箱封閉房+F3-F20雙寶箱 =====
+   黑貓線維持待確認留白,不綁入隊角色;高壓/封閉房零顏文字。
+   旗標: f3_blackcat_npc_seen/f3_blackcat_field_done/f3_mimic_room_locked/
+   f3_blackcat_echo_seen/floor_dual_chest_rule + chestOpenedDual獨立旗標。 */
+var BLACKCAT376_LINES = {
+  seen: ["夜影：「最近古林裡多了批穿黑衣的刺客，專挑貪箱子的冒險者下手——傳聞都管那套叫『黑貓團』的局。」","系統：「已記錄黑貓團與迷宮殺人事件傳聞。先去野外清幾隻刺客摸清暗號，再進迷宮留意假寶箱。」"],
+  field: ["旁白：「野外影縫忍殺者退散後，地上遺留半截泛著冷光的鈴鐺。」","系統：「取得黑貓暗號線索；其餘刺客將分布於 F3 迷宮各地與伏擊房。」"],
+  echo: ["夜影：「鈴鐺聲停了。黑貓團的局破了——至於那道剪影是誰，傳聞還沒給答案。」","系統：「黑貓線維持待確認；古林鈴鐺已記錄於冬祭古林追憶。」"]
+};
+function ensureBlackcat376() {
+  ensureStoryState();
+  const f = S.player.storyFlags;
+  S.player.chestOpenedDual = S.player.chestOpenedDual && typeof S.player.chestOpenedDual === "object" ? S.player.chestOpenedDual : {};
+  if ((S.player.floor || 1) >= 3 || (S.player.unlocked || 1) >= 3) f.floor_dual_chest_rule = true;
+  if (f.f3_blackcat_echo_seen) { f.f3_blackcat_npc_seen = true; f.f3_blackcat_field_done = true; }
+  return f;
+}
+function openBlackcat376() {
+  const f = ensureBlackcat376();
+  let lines;
+  if (!f.f3_blackcat_npc_seen) { f.f3_blackcat_npc_seen = true; lines = BLACKCAT376_LINES.seen; }
+  else if (!f.f3_blackcat_field_done) lines = ["夜影：「暗號還沒摸清。去野外清掉影縫忍殺者——已清 " + Math.min(3, f.f3_blackcat_field_kills || 0) + "／3，留意他們身上的鈴鐺。」","系統：「野外清剿完成後，再進迷宮留意假寶箱。」"];
+  else if (!f.f3_blackcat_echo_seen) lines = ["夜影：「暗號對上了。迷宮裡有兩個寶箱——其中一個是局。開箱前，先想好退路。」","系統：「F3 迷宮雙寶箱：1 真箱＋1 假箱，假箱觸發封閉房。」"];
+  else lines = BLACKCAT376_LINES.echo;
+  openStoryModal("鈴鐺旅人・夜影", lines.join("<br>"), [{ label: "知道了", fn: () => {} }], null, { lines });
+  save(true); return true;
+}
+function blackcatOnKill376(m) {
+  if (!S.player || !m || !m.cfg) return;
+  const f = ensureBlackcat376();
+  if (m.isMimic376) { setTimeout(checkMimic376, 0); return; }
+  if (S.player.floor === 3 && S.player.scene === "FIELD" && m.cfg.id === "ASSASSIN" && f.f3_blackcat_npc_seen && !f.f3_blackcat_field_done) {
+    f.f3_blackcat_field_kills = (f.f3_blackcat_field_kills || 0) + 1;
+    if (f.f3_blackcat_field_kills >= 3) {
+      f.f3_blackcat_field_done = true;
+      S.bannerColor = null; S.banner = "取得黑貓暗號線索：半截泛著冷光的鈴鐺。"; S.bannerT = 3.5;
+      logMsg("system", BLACKCAT376_LINES.field.join(" "));
+    } else { S.bannerColor = null; S.banner = "黑貓團野外清剿 " + f.f3_blackcat_field_kills + "／3"; S.bannerT = 2; }
+    save(true);
+  }
+}
+function placeDualChest376(m) {
+  const fl = S.player.floor;
+  if (fl < 3 || !m || !m.rooms) return null;
+  const f = ensureBlackcat376(); f.floor_dual_chest_rule = true;
+  if (fl === 3 && S.map.chest) S.map.chest.mimic = false; /* F3主箱=真箱,假箱為第二箱 */
+  const key = fl + "_sub";
+  const cands = m.rooms.slice(1).filter((r) => Math.hypot(r.x - S.map.chest.x, r.y - S.map.chest.y) > 3 && Math.hypot(r.x - m.bossDoor.x, r.y - m.bossDoor.y) > 3 && Math.hypot(r.x - m.start.x, r.y - m.start.y) > 3);
+  const room = (cands.length ? cands : m.rooms.slice(1)).sort((a,b)=>Math.hypot(b.x-S.map.chest.x,b.y-S.map.chest.y)-Math.hypot(a.x-S.map.chest.x,a.y-S.map.chest.y))[0];
+  if (!room) return null;
+  let x = room.x, y = room.y;
+  for (const [dx,dy] of [[0,0],[1.5,0],[-1.5,0],[0,1.5],[0,-1.5],[2.5,0],[0,2.5]]) if (walkable(room.x+dx, room.y+dy)) { x = room.x+dx; y = room.y+dy; break; }
+  const p = { x, y, label: fl === 3 ? "寶箱（E）" : "副寶箱（E）", kind: "dualChest376", color: "#ffd76a",
+    opened: !!S.player.chestOpenedDual[key], dualKey376: key, fake376: fl === 3 };
+  S.map.props.push(p); return p;
+}
+function openDualChest376(p) {
+  const f = ensureBlackcat376(), fl = S.player.floor, key = p.dualKey376 || (fl + "_sub");
+  if (p.opened || S.player.chestOpenedDual[key]) { p.opened = true; S.bannerColor = null; S.banner = "寶箱已開過"; S.bannerT = 1.5; return true; }
+  if (fl === 3 && p.fake376 && !f.f3_blackcat_echo_seen) return triggerMimic376(p); /* 未領取:清場才設旗標 */
+  p.opened = true; S.player.chestOpenedDual[key] = true; achEvent("chest", {});
+  if (fl >= 4 && Math.random() < 0.15) { /* 副箱低機率伏兵(風險箱) */
+    spawnAssassins220([{x:p.x+1.5,y:p.y},{x:p.x-1.5,y:p.y}]);
+    S.bannerColor = "#ff5c5c"; S.banner = "⚠ 副寶箱是陷阱！伏兵現身！"; S.bannerT = 3; save(true); return true;
+  }
+  const col = scaledCol(80 * fl, fl, "chest");
+  S.player.col += col; addItem("POTION_HP_SMALL", 1);
+  S.bannerColor = null; S.banner = "副寶箱！金幣 +" + col + "、藥水 x1"; S.bannerT = 2.5; save(); return true;
+}
+function triggerMimic376(p) {
+  const f = ensureBlackcat376();
+  if (S._mimic376 && S._mimic376.locked) return true;
+  f.f3_mimic_room_locked = true;
+  S._mimic376 = { locked: true, wave: 1, x: p.x, y: p.y, prop: p, safeX: S.player.x, safeY: S.player.y };
+  const spawnWave = (n, tag) => { let c = 0;
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, x = p.x + Math.cos(a) * 2.2, y = p.y + Math.sin(a) * 2.2;
+      if (!walkable(x, y)) continue;
+      const mm = makeMonster(assassinCfg220(), x, y); mm.isMimic376 = true; mm.isAssassin220 = false; S.monsters.push(mm); c++; }
+    return c; };
+  S._mimic376.spawnWave = spawnWave;
+  const n1 = spawnWave(3, 1);
+  S.bannerColor = "#ff5c5c"; S.banner = "⚠️ 結界啟動，傳送水晶暫時無法使用。全滅房內刺客後解除封鎖。"; S.bannerT = 4;
+  logMsg("system", "假寶箱封閉房：鐵柵／結界落下，刺客第一波現身（" + n1 + " 隻）");
+  logMsg("npc", "波琳：「別碰那箱子——晚了。封鎖陣啟動，先清兩翼。」");
+  logMsg("npc", "艾比：「傳送水晶被干擾了，先顧好背後。」");
+  save(true); return true;
+}
+function checkMimic376() {
+  const r = S._mimic376; if (!r || !r.locked) return false;
+  if (S.monsters.some((m) => m.isMimic376 && m.hp > 0)) return false;
+  if (r.wave === 1) { r.wave = 2; const n2 = r.spawnWave(3, 2);
+    S.bannerColor = "#ff5c5c"; S.banner = "第二波刺客現身（" + n2 + " 隻）——結界尚未解除。"; S.bannerT = 3.5;
+    logMsg("system", "假寶箱封閉房：刺客第二波現身"); return true; }
+  const f = ensureBlackcat376();
+  r.locked = false; f.f3_mimic_room_locked = false; f.f3_blackcat_echo_seen = true;
+  f.f3_blackcat_npc_seen = true; f.f3_blackcat_field_done = true;
+  if (r.prop) r.prop.opened = true;
+  S.player.chestOpenedDual["3_sub"] = true; achEvent("chest", {});
+  let bellMsg = "";
+  if (!(S.player.bag.MAT_BLACKCAT_BELL > 0)) { addItem("MAT_BLACKCAT_BELL", 1); bellMsg = "、古林鈴鐺 x1"; }
+  const col = scaledCol(450, 3, "chest"); S.player.col += col; addItem("POTION_HP_SMALL", 2);
+  S.bannerColor = null; S.banner = "封鎖解除！金幣 +" + col + "、藥水 x2" + bellMsg; S.bannerT = 4;
+  if (unlockAlbum368("heidao_3_7_8_maze_finale_648dbe")) { S.banner = "封鎖解除！金幣 +" + col + "、藥水 x2" + bellMsg + "｜📸 迷宮篇最終紀念照已收錄相簿"; S.bannerT = 5; } /* 3-7-8 清場拿到紀念照,合併Banner不蓋獎勵 */
+  logMsg("system", "旁白：「門開一瞬，石柱旁閃過一道黑貓剪影，鈴鐺輕響後歸於沉寂。」");
+  S._mimic376 = null; save(true); return true;
+}
+function resetMimic376(reason) {
+  const r = S._mimic376;
+  if (S.player && S.player.storyFlags) S.player.storyFlags.f3_mimic_room_locked = false;
+  if (r && r.prop && !(S.player.chestOpenedDual || {})["3_sub"]) r.prop.opened = false; /* 未領取保留,可重觸發 */
+  S.monsters = (S.monsters || []).filter((m) => !m.isMimic376);
+  S._mimic376 = null;
+  logMsg("system", "假寶箱封閉房重置（" + reason + "）：回安全狀態，未領取獎勵保留");
+  return true;
+}
+function blackcatState376() { const f = ensureBlackcat376(); return { seen: !!f.f3_blackcat_npc_seen, fieldKills: f.f3_blackcat_field_kills || 0,
+  fieldDone: !!f.f3_blackcat_field_done, locked: !!f.f3_mimic_room_locked, echo: !!f.f3_blackcat_echo_seen,
+  dualRule: !!f.floor_dual_chest_rule, chestOpenedDual: { ...(S.player.chestOpenedDual || {}) },
+  mimicActive: !!(S._mimic376 && S._mimic376.locked), wave: S._mimic376 ? S._mimic376.wave : 0 }; }
+
 function clickDudu220() {
   if (!S.player || S.player.scene !== "TOWN") return false;
+  if (duduStage375() === "relic" || duduStage375() === "rescue") return openDudu375(); /* 3-7-5 F1僅故事不開任務/不贈禮 */
   const d = ensureDudu220();
+  if (!d) return openDudu375();
   meow220();
   d.wait = Math.max(d.wait, 1.2);
   const today = new Date().toLocaleDateString("sv-SE");
@@ -2149,12 +2325,12 @@ function clickDudu220() {
 }
 
 /* ===== 3-5 神祕商人小緋＋新年邀請卡任務＋新年套裝 =====
-   定價 2027 Col：2027 新年年份梗；約等於 F1~F2 數場討伐/主線獎勵量級，
+   定價 2027 金幣：2027 新年年份梗；約等於 F1~F2 數場討伐/主線獎勵量級，
    新手需稍作累積、中後期玩家無負擔，節日活動不設高門檻。
    套裝加成：全屬性（攻/防/暴擊/移速）+3%、HP 上限 +5%（隊長與搭檔），
    僅在計算層套用，不改基礎數值表/冷卻。 */
 var NEWYEAR_CARD_PRICE35 = 2027;
-var NEWYEAR_STAGE_GIFT35 = 202; /* 每階段小緋贈禮 Col，五階段共 1010，約回收半張卡價 */
+var NEWYEAR_STAGE_GIFT35 = 202; /* 每階段小緋贈禮 金幣，五階段共 1010，約回收半張卡價 */
 var NY_FORTUNES36 = [
   { name: "大吉", line: "塔羅牌閃閃發亮——今天做什麼都會順順利利，記得把好運分給身邊的人喔。" },
   { name: "中吉", line: "穩穩的好運氣。一步一步來，驚喜會在轉角等你。" },
@@ -2202,7 +2378,7 @@ function newYearHint35() {
   if (q.unlocked)
     return "🎍【新年套裝】已解鎖" + (q.equipped ? "・穿戴中（全屬性+3%／HP+5%）" : "・至雙人裝備（G）切換穿戴");
   if (!q.card && S.player.floor <= 5)
-    return "🎍【新年活動】到第 1 層主城中央水池找神祕商人小緋，購買新年邀請卡（2027 Col）"; /* 3-6 未買卡引導 */
+    return "🎍【新年活動】到第 1 層主城中央水池找神祕商人小緋，購買新年邀請卡（2027 金幣）"; /* 3-6 未買卡引導 */
   return "";
 }
 function _genNewYearSpots35(seed) {
@@ -2282,7 +2458,7 @@ function _xiaofeiDlg35(title, bodyHtml, buttonsHtml) {
 }
 function openXiaofeiMerchant35() {
   const q = ensureNewYear35();
-  let body = "<p>小緋：「新年快樂呀，轉生者。我是小緋，紅白小精靈神祕商人——塔羅牌說，你今年會走遍前五層喔。」</p>";
+  let body = "<p>小緋：「新年快樂呀，先鋒者。我是小緋，紅白小精靈神祕商人——塔羅牌說，你今年會走遍前五層喔。」</p>";
   /* 3-6 每日占卜：買卡後每日首次與小緋商人對話免費抽運勢，同日不重抽，不影響購卡 */
   if (q.card) {
     const _today36 = _nyToday36();
@@ -2299,8 +2475,8 @@ function openXiaofeiMerchant35() {
   }
   let btns = "";
   if (!q.card) {
-    body += '<p><img src="./assets/events/new_year_3_6/ny_icon_invitation.png" alt="" class="nyIcon36">🎍 <b>新年邀請卡</b>：' + NEWYEAR_CARD_PRICE35 + " Col（持有 " + S.player.col + " Col）<br>持卡後，我會在第 1~5 層各留下一道身影；逐層找到我，就能解鎖<b>新年套裝</b>（全屬性+3%／HP+5%）。提示只會告訴你哪一層，位置要自己找喔。買卡後每天來找我，還能免費占卜一次。</p>";
-    btns += '<button id="nyBuy35">購買新年邀請卡（' + NEWYEAR_CARD_PRICE35 + " Col）</button>";
+    body += '<p><img src="./assets/events/new_year_3_6/ny_icon_invitation.png" alt="" class="nyIcon36">🎍 <b>新年邀請卡</b>：' + NEWYEAR_CARD_PRICE35 + " 金幣（持有 " + S.player.col + " 金幣）<br>持卡後，我會在第 1~5 層各留下一道身影；逐層找到我，就能解鎖<b>新年套裝</b>（全屬性+3%／HP+5%）。提示只會告訴你哪一層，位置要自己找喔。買卡後每天來找我，還能免費占卜一次。</p>";
+    btns += '<button id="nyBuy35">購買新年邀請卡（' + NEWYEAR_CARD_PRICE35 + " 金幣）</button>";
   } else if (q.stage >= 1 && q.stage <= 5) {
     body += "<p>🎍 新年任務進行中（" + (q.stage - 1) + "/5）：我的身影正在<b>第 " + q.stage + " 層</b>某處等你。城鎮、野外、迷宮都有可能——塔羅牌只說到這裡。</p>";
   } else if (q.unlocked) {
@@ -2322,9 +2498,9 @@ function openXiaofeiMerchant35() {
   if (buy) buy.onclick = () => {
     if (S.player.col < NEWYEAR_CARD_PRICE35) {
       S.bannerColor = "#ff5c5c";
-      S.banner = "小緋：「金幣還差一點喔，需要 " + NEWYEAR_CARD_PRICE35 + " Col。」（持有 " + S.player.col + "）";
+      S.banner = "小緋：「金幣還差一點喔，需要 " + NEWYEAR_CARD_PRICE35 + " 金幣。」（持有 " + S.player.col + "）";
       S.bannerT = 3;
-      logMsg("npc", "小緋：新年邀請卡需要 " + NEWYEAR_CARD_PRICE35 + " Col，金幣不足");
+      logMsg("npc", "小緋：新年邀請卡需要 " + NEWYEAR_CARD_PRICE35 + " 金幣，金幣不足");
       return;
     }
     S.player.col -= NEWYEAR_CARD_PRICE35;
@@ -2336,7 +2512,7 @@ function openXiaofeiMerchant35() {
     S.bannerColor = null;
     S.banner = "🎍 獲得新年邀請卡！小緋的身影在第 1 層某處等你（進度 0/5）";
     S.bannerT = 4;
-    logMsg("system", "購買新年邀請卡 -" + NEWYEAR_CARD_PRICE35 + " Col，新年任務開始：第 1 層尋找小緋");
+    logMsg("system", "購買新年邀請卡 -" + NEWYEAR_CARD_PRICE35 + " 金幣，新年任務開始：第 1 層尋找小緋");
     save(true);
     openXiaofeiMerchant35();
   };
@@ -2363,7 +2539,7 @@ function openXiaofeiQuest35() {
     "小緋：「五層全制霸！新年套裝正式解鎖——到雙人裝備（G）換上和服吧，新年快樂！」"
   ];
   _xiaofeiDlg35("小緋・新年任務（" + q.stage + "/5）",
-    "<p>" + lines[q.stage - 1] + "</p><p>🎁 小緋的贈禮：" + NEWYEAR_STAGE_GIFT35 + " Col</p>",
+    "<p>" + lines[q.stage - 1] + "</p><p>🎁 小緋的贈禮：" + NEWYEAR_STAGE_GIFT35 + " 金幣</p>",
     '<button id="nyClaim35">領取新年祝福</button><button data-close="1">先等等</button>');
   const claim = document.getElementById("nyClaim35");
   if (claim) claim.onclick = () => {
@@ -2377,7 +2553,7 @@ function openXiaofeiQuest35() {
     S.bannerColor = null;
     S.banner = q.unlocked
       ? "🎍 新年任務完成！解鎖【新年套裝】（雙人裝備 G 切換，全屬性+3%／HP+5%）"
-      : "🎍 第 " + doneStage + " 層祝福領取（+" + NEWYEAR_STAGE_GIFT35 + " Col）・下一道身影在第 " + q.stage + " 層（進度 " + doneStage + "/5）";
+      : "🎍 第 " + doneStage + " 層祝福領取（+" + NEWYEAR_STAGE_GIFT35 + " 金幣）・下一道身影在第 " + q.stage + " 層（進度 " + doneStage + "/5）";
     S.bannerT = 4.5;
     logMsg("system", S.banner);
     save(true);
@@ -2391,7 +2567,7 @@ function openXiaofeiTeaser36() { /* 3-6 未買卡身影：只引導回 F1 水池
   const q = ensureNewYear35();
   if (q.card) { placeXiaofeiQuest35(); return false; }
   _xiaofeiDlg35("小緋的身影",
-    "<p>小緋：「哎呀，被你發現啦——不過這只是我的身影喔。想參加新年活動的話，到<b>第 1 層主城中央水池</b>找我本人，購買<b>新年邀請卡</b>（" + NEWYEAR_CARD_PRICE35 + " Col）吧。」</p><p>🎍 持卡後，我會在第 1~5 層各留下一道身影，逐層找到我就能解鎖新年套裝；買卡後每天還能免費占卜一次。</p>",
+    "<p>小緋：「哎呀，被你發現啦——不過這只是我的身影喔。想參加新年活動的話，到<b>第 1 層主城中央水池</b>找我本人，購買<b>新年邀請卡</b>（" + NEWYEAR_CARD_PRICE35 + " 金幣）吧。」</p><p>🎍 持卡後，我會在第 1~5 層各留下一道身影，逐層找到我就能解鎖新年套裝；買卡後每天還能免費占卜一次。</p>",
     '<button data-close="1">知道了</button>');
   { const dc = document.querySelector("[data-close]"); if (dc) dc.onclick = closePanel; }
   return true;
@@ -2413,7 +2589,7 @@ function openNyMemorial36() { /* 3-6 初詣七人紀念大圖全螢幕（可關�
 }
 
 /* ===== 3-6-9 紀念相簿 album{unlockedIds[],unlockDates{},selectedCoverId} =====
-   董事長決定:目錄只留2張支線特典 side_newyear_group_2027(初詣五階段完成,紀念大圖)/
+   專案定案決定:目錄只留2張支線特典 side_newyear_group_2027(初詣五階段完成,紀念大圖)/
    album_prayer_duo_2027(祈願支線拍照,初詣紀念卡);關卡20/角色7先移除,慢慢討論再加。
    舊存檔 unlockedIds 內的 stage/char 舊id 由 ensureAlbum368/migrateSave 過濾,不報錯。
    七女順序表保留供圖連結核對:char01~07=Abby/Apple/Ariel/Elly/Pauline/Tina/Vicky。 */
@@ -2428,8 +2604,14 @@ var ALBUM_CATALOG368 = [
     cond: "完成初詣五階段（逐層尋訪小緋，解鎖新年套裝）", note: "五層尋訪完成後，七位夥伴在鳥居前的初詣紀念大圖。" },
   { id: "album_prayer_duo_2027", cat: "side", title: "星祭之夜的約定・初詣雙人紀念卡",
     img: "./assets/events/new_year_3_6/album_prayer_duo_2027.webp",
-    cond: "完成祈願少女支線〈星祭之夜的約定〉拍照", note: "鳥居與提燈之下，和祈願少女一起留下的初詣雙人紀念卡。願望，已經送到了。" }
-];
+    cond: "完成祈願少女支線〈星祭之夜的約定〉拍照", note: "鳥居與提燈之下，和祈願少女一起留下的初詣雙人紀念卡。願望，已經送到了。" },
+  { id: "dudu_finale_album_650315", cat: "side", title: "嘟嘟篇最終章・河谷暮色紀念照",
+    img: "./assets/events/dudu_finale/dudu_finale_album_650315.webp",
+    cond: "完成第 8 層嘟嘟救援，嘟嘟轉交艾波照料後", note: "艾波、緹娜與嘟嘟在河谷暮色下的最終章紀念照。遺物箱與提燈都在，旅途告一段落，陪伴還在繼續。" },
+  { id: "heidao_3_7_8_maze_finale_648dbe", cat: "side", title: "迷宮篇最終紀念照・假寶箱封閉房",
+    img: "./assets/events/maze_finale/heidao_3-7-8_maze_finale_648dbe.webp",
+    cond: "完成第 3 層假寶箱封閉房清場（兩波刺客全滅、結界解除）", note: "波琳與艾比中戰損仍掌控全局，癱坐在石室地上往上看著鏡頭。紫電寶箱、散落戰利品與暗處夜影剪影——局破了，節奏還在我們手裡。" }
+]; /* 3-7-8 迷宮篇最終紀念照收錄相簿 */
 function ensureAlbum368() {
   if (!S.player) return { unlockedIds: [], unlockDates: {}, selectedCoverId: null };
   let a = S.player.album;
@@ -2470,6 +2652,8 @@ function syncAlbumFromProgress368() { /* 依目前進度靜默補解鎖(不Toast
   /* 3-6-9 只同步2張支線特典;關卡/角色舊解鎖已由 ensureAlbum368 過濾 */
   if (ensureNewYear35().unlocked) grant("side_newyear_group_2027");
   if ((S.player.prayerQuestStep || 0) >= 4) grant("album_prayer_duo_2027");
+  if (duduStage375() === "apple") grant("dudu_finale_album_650315"); /* 3-7-7 F8轉交完成補解鎖 */
+  if (S.player.storyFlags && S.player.storyFlags.f3_blackcat_echo_seen) grant("heidao_3_7_8_maze_finale_648dbe"); /* 3-7-8 F3假寶箱清場補解鎖 */
   return added;
 }
 
@@ -2604,6 +2788,12 @@ function interact() {
         openNyMemorial36();
       } else if (p.kind === "nyPray361") {
         openNyPray361();
+      } else if (p.kind === "blackcat376") {
+        openBlackcat376(); /* 3-7-6 */
+      } else if (p.kind === "dualChest376") {
+        openDualChest376(p); /* 3-7-6 */
+      } else if (p.kind === "duduRelic375" || p.kind === "duduCaravan375") {
+        openDudu375(); /* 3-7-5 */
       } else if (p.kind === "torii368") {
         openTorii368();
       } else if (p.kind === "portal") {
@@ -2623,7 +2813,7 @@ function interact() {
           S.bannerColor = "#ff5c5c";
           S.banner = "艾比：「先清光周圍的怪物（剩 " + _near.length + " 隻），再來救我！」";
           S.bannerT = 3;
-          logMsg("npc", "受困的艾比：先清光周圍怪物！");
+          logMsg("npc", "艾比：先清光周圍怪物！");
         } else {
           const ev = NPC_CONFIG.EVENT_NPCS.STORY_UNLOCK_RAPIER;
           S.player.rapierMet = true;
@@ -2638,7 +2828,7 @@ function interact() {
         if (questInteract(p)) {} else {
           const _done = !!(S.player.bossCleared && S.player.bossCleared[8]);
           const already = (S.player.unlockedChars || []).includes("PARTNER_TAMER");
-          openStoryModal("馴獸使少女", "馴獸使少女：「嗚……小龍受傷了，我一個人走不出雪原。」<br>隊長：「跟著我。討伐寒冰女王之後，你就正式入隊。」", [already ? { label: "（已是你的隊友）", fn: () => {} } : _done ? { label: "邀請組隊（解鎖 馴獸使少女）", fn: () => unlockChar("PARTNER_TAMER", "雪原營地救援") } : { label: "知道了，繼續冒險", fn: () => {} }], "BEAST_TAMER");
+          openStoryModal("艾波", "緹娜：「鼻，收到……不好，商隊房屋外的嘟嘟被魔獸擄走、捲進雪原了！先去把牠救回來。」<br>艾波：「報告~ 救回來之後，嘟嘟的日常照料跟暖爐就交給我吧 ^^」<br>隊長：「跟著我。討伐極冰女帝之後，你就正式入隊。」", [already ? { label: "（已是你的隊友）", fn: () => {} } : _done ? { label: "邀請組隊（解鎖 艾波）", fn: () => unlockChar("PARTNER_TAMER", "雪原營地救援") } : { label: "知道了，繼續冒險", fn: () => {} }], "BEAST_TAMER");
         }
       } else if (p.kind === "storyAxe" || p.kind === "storyElf") {
         const ev = p.kind === "storyRapier" ? NPC_CONFIG.EVENT_NPCS.STORY_UNLOCK_RAPIER : p.kind === "storyAxe" ? NPC_CONFIG.EVENT_NPCS.STORY_UNLOCK_AXE : NPC_CONFIG.EVENT_NPCS.STORY_UNLOCK_ELF;
@@ -2694,6 +2884,7 @@ function interact() {
       return true;
     }
     S.player.chestOpened[S.player.floor] = true;
+    ensureBlackcat376(); S.player.chestOpenedDual[S.player.floor + "_main"] = true; /* 3-7-6 雙箱獨立旗標 */
     achEvent("chest", {});
     if (S.map.chest.mimic) {
       const _pool = Object.values(MONSTER_CONFIG).filter((c) => c.floor === S.player.floor && (c.zone === "DUNGEON" || c.zone === "BOTH"));
@@ -2975,7 +3166,7 @@ function openSideQuest(id) {
   }
   const have = S.player.bag[q.objective.id] || 0;
   if (st.state === "done") {
-    openStoryModal(q.npcName, "\uD83C\uDFA3《" + q.title + "》已完成，謝謝你，轉生者。", [{ label: "離開", fn: () => {} }], q.npcKind); /* 10-5 A槽支線NPC小圖 */
+    openStoryModal(q.npcName, "\uD83C\uDFA3《" + q.title + "》已完成，謝謝你，先鋒者。", [{ label: "離開", fn: () => {} }], q.npcKind); /* 10-5 A槽支線NPC小圖 */
     return true;
   }
   if (st.state === "available") {
@@ -3142,11 +3333,11 @@ function npcInfoIntelText(tf) {
     return null;
   if (!npcInfoUnlocked(tf))
     return "【夜月薰情報】第 " + tf + " 層領主「" + b.name + "」弱點：？？？情報未解鎖／狂暴：？？？情報未解鎖／掉率：？？？情報未解鎖（找城鎮夜月薰接情報委託免費解鎖，或300 金幣購買）";
-  const weak = { 1: "弱點：狂暴後改持野太刀，居合突進後有硬直，繞背輸出。", 2: "弱點：內環重擊與外環震波交替，站位在內外環之間的安全帶。", 3: "弱點：全屏審判有安全區，先看地面提示再輸出；毒霧圈勿久站。", 4: "弱點：水柱噴發有地面預警圈，海浪推擠時貼近內環可減少位移；狂暴衝鋒後硬直。", 5: "弱點：落石與地震波皆為範圍預警，保留閃避給砸地；幽靈小怪須用劍技打全額。", 6: "弱點：雙頭炎冰魔像冰火吐息交替，冰後必火、火後必冰，依序預判站位。", 7: "弱點：雷歐咆哮會暈眩，聽到蓄力立刻拉開距離；爪擊後繞背輸出。", 8: "弱點：芙蕾雅追蹤冰錐會鎖定，保留閃避無敵幀躲；結冰減速時勿貪刀。", 9: "弱點：雙子艾爾與諾亞須在 10 秒內先後擊殺，否則互復活（50% HP）；先壓低兩者血量再收尾。", 10: "弱點：雷光櫻花劍氣風暴站內圈安全區；紅血極速拔刀前搖極短，貼身走位勿直線後退。" }[tf] || "弱點：觀察紅色預警範圍，狂暴後保留閃避。";
+  const weak = { 1: "弱點：狂暴後改握雙手長槍，突刺後有硬直，繞背輸出。", 2: "弱點：內環重擊與外環震波交替，站位在內外環之間的安全帶。", 3: "弱點：全屏腐化花粉有安全區，先看地面提示再輸出；毒霧圈勿久站。", 4: "弱點：水柱噴發有地面預警圈，海浪推擠時貼近內環可減少位移；狂暴衝鋒後硬直。", 5: "弱點：落石與地震波皆為範圍預警，保留閃避給砸地；幽靈小怪須用戰技打全額。", 6: "弱點：雙頭炎冰魔像冰火吐息交替，冰後必火、火後必冰，依序預判站位。", 7: "弱點：雷歐咆哮會暈眩，聽到蓄力立刻拉開距離；爪擊後繞背輸出。", 8: "弱點：極冰女帝・尤米爾追蹤冰錐會鎖定，保留閃避無敵幀躲；結冰減速時勿貪刀。", 9: "弱點：雙子艾爾與諾亞須在 10 秒內先後擊殺，否則互復活（50% HP）；先壓低兩者血量再收尾。", 10: "弱點：雷牙櫻花劍氣風暴站內圈安全區；紅血極速拔刀前搖極短，貼身走位勿直線後退。" }[tf] || "弱點：觀察紅色預警範圍，狂暴後保留閃避。";
   return "【夜月薰情報】第 " + tf + " 層領主「" + b.name + "」（" + b.title + "）HP " + b.stats.maxHp + "，血量剩 25%（約 " + Math.round(b.stats.maxHp * 0.25) + "）進入狂暴：" + b.enrage.bannerText + " " + weak + " " + bossDropText(tf);
 }
 function npcInfoPanelHeadHtml() {
-  return `<div class="npcInfoPanelHead"><img class="npcInfoPanelPortrait dlgTalk365" data-side365="npc" src="./assets/npcs/npc_info_kaoru.png" alt="夜月薰" onerror="this.style.display='none'"><div><h2>夜月薰</h2><p>喲，轉生者。情報可是要收費的喔——接委託免費，童叟無欺。</p></div>` + dlgHeroSideHtml365().replace('class="dlgSide365 dlgHero365"', 'class="dlgSide365 dlgHero365 dlgDim365"') + `</div>`; /* 3-6-5 NPC左搖動/男主右微暗 */
+  return `<div class="npcInfoPanelHead"><img class="npcInfoPanelPortrait dlgTalk365" data-side365="npc" src="./assets/npcs/npc_info_kaoru.png" alt="夜月薰" onerror="this.style.display='none'"><div><h2>夜月薰</h2><p>喲，先鋒者。情報可是要收費的喔——接委託免費，童叟無欺。</p></div>` + dlgHeroSideHtml365().replace('class="dlgSide365 dlgHero365"', 'class="dlgSide365 dlgHero365 dlgDim365"') + `</div>`; /* 3-6-5 NPC左搖動/男主右微暗 */
 }
 function buyNpcInfoIntel(floor) {
   const tf = +floor || S.player.floor;
@@ -3174,7 +3365,7 @@ function openNpcInfoIntel() {
   npcInfoSync();
   const tf = S.player.floor;
   const q = S.player.npcInfoQuests[tf], prog = npcInfoStageProgress(tf), unlocked = npcInfoUnlocked(tf);
-  let h = npcInfoPanelHeadHtml() + "<h2>夜月薰</h2><p>喲，轉生者。本層（第 " + tf + " 層）領主情報：" + (unlocked ? "已解鎖。" : "？？？情報未解鎖——接委託免費解鎖，或300 金幣直接買。") + "（持有 " + S.player.col + " 金幣）</p>";
+  let h = npcInfoPanelHeadHtml() + "<h2>夜月薰</h2><p>喲，先鋒者。本層（第 " + tf + " 層）領主情報：" + (unlocked ? "已解鎖。" : "？？？情報未解鎖——接委託免費解鎖，或300 金幣直接買。") + "（持有 " + S.player.col + " 金幣）</p>";
   if (unlocked)
     h += "<p>" + npcInfoIntelText(tf) + "</p>";
   else if (q && q.state === "active" && prog)
@@ -3283,6 +3474,9 @@ function usePotion(forceId) {
 function useCrystal() {
   if (S.player.dead || S.paused)
     return false;
+  if (S._mimic376 && S._mimic376.locked) { /* 3-7-6 假寶箱封閉房禁傳送 */
+    S.bannerColor = "#ff5c5c"; S.banner = "⚠️ 結界啟動，傳送水晶暫時無法使用。全滅房內刺客後解除封鎖。"; S.bannerT = 2.5; return false;
+  }
   if (S.player.scene === "BOSS") {
     S.bannerColor = null;
     S.banner = "Boss 房內禁用傳送水晶！";
@@ -3378,6 +3572,7 @@ function onPlayerDeath() {
   finalizeDeath();
 }
 function finalizeDeath() {
+  if (S._mimic376) resetMimic376("death"); /* 3-7-6 團滅重置回房外安全點(回城),未領取保留 */
   const rule = CONFIG.FLOOR_RULES[S.player.floor];
   endBattle();
   S.player.floorDeaths = S.player.floorDeaths || {};
@@ -3497,13 +3692,14 @@ function spawnRabbit(x, y) {
   r.fleeT = 8;
   S.monsters.push(r);
   S.bannerColor = null;
-  S.banner = "✨ 稀有奇遇怪「燉鍋兔」出現！8秒內用劍技追上牠";
+  S.banner = "✨ 稀有奇遇怪「霜火兔」出現！8秒內用戰技追上牠";
   S.bannerT = 3;
   return r;
 }
 function killMonster(m) {
   S.player.kills++;
   if (m.isAssassin220) setTimeout(checkChestRoom220, 0); /* 2-20 寶箱房打完出出口 */
+  blackcatOnKill376(m); /* 3-7-6 野外清剿/封閉房分波 */
   achEvent("kill", { cfg: m.cfg, isBoss: m.isBoss });
   const cfg = m.cfg;
   questOnKill(cfg.id);
@@ -3618,16 +3814,16 @@ function killMonster(m) {
       S.player.teamUnlocked = true;
       setTimeout(() => {
         S.bannerColor = "#7be495";
-        S.banner = "\uD83D\uDC65 記憶守護者事件完成：組隊/換位 正式開放！回城按P或編隊鈕編入搭檔（艾比 PARTNER_RAPIER／艾莉兒 PARTNER_SMITH）";
+        S.banner = "\uD83D\uDC65 記憶守護者事件完成：組隊/換位正式開放！回城按P或編隊鈕編入搭檔（艾比 PARTNER_RAPIER／艾莉兒 PARTNER_SMITH）";
         S.bannerT = 6;
-        logMsg("system", "F3 記憶守護者後組隊/換位 開放");
+        logMsg("system", "F3 記憶守護者後組隊/換位開放");
         save(true);
       }, 2800);
     }
     if (S.player.floor === 1 && firstClear)
-      logMsg("system", "波琳「轉生者宣言」：沒錯，我就是轉生者。仇恨就衝著我來——你們，活下去！");
+      logMsg("system", "波琳「先鋒者宣言」：沒錯，我就是先鋒者。仇恨就衝著我來——你們，活下去！");
     S.bannerColor = null;
-    S.banner = (S.player.floor === 1 && firstClear ? "【轉生者宣言】波琳把仇恨全攬到自己身上！擊敗 " + cfg.name + "，回城結算主線" : S.player.floor >= CONFIG.PLAYABLE_FLOOR ? "\uD83C\uDF38\uD83C\uDF86 黑塔解放！擊敗 " + cfg.name + "，世界恢復和平！" : "擊敗 " + cfg.name + "！" + (firstClear ? "已解鎖第 " + (S.player.floor + 1) + " 層，回城後由傳送門前往" + (S.player.floor === 2 ? "；城鎮夜月薰已解鎖" : "") : "重刷獎勵已入帳")) + (firstClear ? " 首殺獎勵：" + (_bonusItemGranted ? ITEM_CONFIG[_bonusItemId].name + "＋" : "額外三件未開放最後一擊裝（" + _extraGuarantees + "/3），") + _bonusCol+ "金幣已入包" : "");
+    S.banner = (S.player.floor === 1 && firstClear ? "【先鋒者宣言】波琳把仇恨全攬到自己身上！擊敗 " + cfg.name + "，回城結算主線" : S.player.floor >= CONFIG.PLAYABLE_FLOOR ? "\uD83C\uDF38\uD83C\uDF86 黑塔解放！擊敗 " + cfg.name + "，世界恢復和平！" : "擊敗 " + cfg.name + "！" + (firstClear ? "已解鎖第 " + (S.player.floor + 1) + " 層，回城後由傳送門前往" + (S.player.floor === 2 ? "；城鎮夜月薰已解鎖" : "") : "重刷獎勵已入帳")) + (firstClear ? " 首殺獎勵：" + (_bonusItemGranted ? ITEM_CONFIG[_bonusItemId].name + "＋" : "額外三件未開放最後一擊裝（" + _extraGuarantees + "/3），") + _bonusCol+ "金幣已入包" : "");
     S.bannerT = 5;
     endBattle();
     save(true);
@@ -3637,7 +3833,7 @@ function killMonster(m) {
     const _bb1065 = S._bossBattle1065 || { start: performance.now(), maxHit: 0, dead: 0, lastAttacker: null, mvp: null };
     const _battleSec1065 = Math.max(0, Math.round((performance.now() - _bb1065.start) / 1000));
     const _rank1065 = _battleSec1065 <= 180 && _bb1065.dead === 0 ? "S" : _battleSec1065 <= 360 ? "A" : _battleSec1065 <= 600 ? "B" : "C"; /* 本作評級口徑（用時+死亡），非數值改動 */
-    const _stats1065 = { battleSec: _battleSec1065, maxDamage: _bb1065.maxHit || 0, member: S.player.partnerId && S.player.partnerId !== S.player.leaderId ? 2 : 1, dead: _bb1065.dead || 0, mvp: _bb1065.mvp || _bb1065.lastAttacker || (S.player.playerName || "無名轉生者"), lastAttack: _bb1065.lastAttacker || (S.player.playerName || "無名轉生者"), rank: _rank1065 };
+    const _stats1065 = { battleSec: _battleSec1065, maxDamage: _bb1065.maxHit || 0, member: S.player.partnerId && S.player.partnerId !== S.player.leaderId ? 2 : 1, dead: _bb1065.dead || 0, mvp: _bb1065.mvp || _bb1065.lastAttacker || (S.player.playerName || "無名先鋒者"), lastAttack: _bb1065.lastAttacker || (S.player.playerName || "無名先鋒者"), rank: _rank1065 };
     setTimeout(() => {
       if (S.player.dead) return;
       if (typeof showBossClear1064 === "function") showBossClear1064({ floor: _clearFloor1064, bossName: _clearBoss1064, firstClear: firstClear, stats1065: _stats1065 });
@@ -3702,7 +3898,7 @@ function hitMonster(m, dmg, isSonic, kb, noCrit, finalHit) {
     real = Math.round(dmg * (1 - m.cfg.passive.frontBlockReduction));
   m.hp -= real;
   if (m.isBoss && S._bossBattle1065) { /* 10-6-5：Max Damage/Last Attack/MVP（MVP=打出最大單擊者） */
-    const _atkName1065 = S.player.leaderId === "NOVICE" || !CHARACTER_ROSTER[S.player.leaderId] ? (S.player.playerName || "無名轉生者") : CHARACTER_ROSTER[S.player.leaderId].name;
+    const _atkName1065 = S.player.leaderId === "NOVICE" || !CHARACTER_ROSTER[S.player.leaderId] ? (S.player.playerName || "無名先鋒者") : CHARACTER_ROSTER[S.player.leaderId].name;
     S._bossBattle1065.lastAttacker = _atkName1065;
     if (real > S._bossBattle1065.maxHit) { S._bossBattle1065.maxHit = real; S._bossBattle1065.mvp = _atkName1065; }
   }
@@ -3790,8 +3986,8 @@ function updateMonster(m, dt) {
     m.fleeT -= dt;
     if (m.fleeT <= 0) {
       m.hp = 0;
-      floater(m, "\uD83D\uDCA8 燉鍋兔逃走了", "#ccc");
-      logMsg("monster", "燉鍋兔逃走了……下次用劍技追上牠！");
+      floater(m, "\uD83D\uDCA8 霜火兔逃走了", "#ccc");
+      logMsg("monster", "霜火兔逃走了……下次用戰技追上牠！");
       S.monsters = S.monsters.filter((x) => x !== m);
       return;
     }
@@ -5293,12 +5489,12 @@ function claimQuestReward(q) {
     S.player.cleared = true;
     S.player.endingSeen = true;
     S.sakuraRainT = Math.max(S.sakuraRainT, 12);
-    showPanel('<h2>\uD83C\uDF38 通關結局</h2><p>黑咲玲奈再度現身，微笑著宣告：</p><p>「契約履行完畢，轉生者。二十層樓層試煉全數通過——黑塔的權限，自今日起與你們共享。」</p><p>全城煙火與櫻花雨中，你獲得稱號《黑塔守護者》！</p><button data-close="1">迎接和平的世界</button>');
+    showPanel('<h2>\uD83C\uDF38 通關結局</h2><p>黑咲玲奈再度現身，微笑著宣告：</p><p>「契約履行完畢，先鋒者。二十層樓層試煉全數通過——黑塔的權限，自今日起與你們共享。」</p><p>全城煙火與櫻花雨中，你獲得稱號《黑塔守護者》！</p><button data-close="1">迎接和平的世界</button>');
     { const _dc1046 = document.querySelector("[data-close]"); if (_dc1046) _dc1046.onclick = closePanel; } /* 10-4-6 B5：空值守門，pageerror=0 */
   }
   if (q.floor === 3 && !ensureTeamState()) {
     S.player.teamUnlocked = true;
-    logMsg("system", "F3 記憶守護者後組隊/換位 開放");
+    logMsg("system", "F3 記憶守護者後組隊/換位開放");
   }
   st.chapterId = null;
   delete st._claiming;
@@ -5625,7 +5821,7 @@ function tutorialInteract(p) {
     return true;
   }
   if (t.step === 3) {
-    openStoryModal("【新手教學 Q0_4】《踏上冒險之路》", "白鳥奏：「補給、武裝、鍛造——你已經是個合格的轉生者了。第 1 層主線 Q1_1，正式交給你！」", [{ label: "\uD83C\uDF81 完成並領獎", fn: () => {
+    openStoryModal("【新手教學 Q0_4】《踏上冒險之路》", "白鳥奏：「補給、武裝、鍛造——你已經是個合格的先鋒者了。第 1 層主線 Q1_1，正式交給你！」", [{ label: "\uD83C\uDF81 完成並領獎", fn: () => {
       _tutAdvance();
     } }], "squad", { commission: { name: "Q0_4【踏上冒險之路】", objective: "向白鳥奏報到，正式接取第 1 層主線 Q1_1", reward: "新手教學完成，開啟主線" } });
     return true;
@@ -5679,6 +5875,9 @@ function ensureStoryState() {
   for (const k of Object.keys(p.storyReadFlags))
     if (!STORY_SCRIPTS.some((s) => s.id === k))
       delete p.storyReadFlags[k];
+  /* 3-7-3 旗標拼字整理：新舊雙寫 alias，舊存檔不遺失 */
+  const _flagAlias373 = [["shopkeepere_potions","shopkeeper_potions"],["shopkeepere_market","shopkeeper_market"],["side_shopkeepere","side_shopkeeper"],["npc_npc_guide_hairpin","npc_guide_hairpin"],["resident_paladin","resident_partner_guide"],["partner_paladin","partner_guide_bond"]];
+  for (const [a,b] of _flagAlias373) if (p.storyFlags[a] || p.storyFlags[b]) { p.storyFlags[a]=true; p.storyFlags[b]=true; }
   return p;
 }
 function _storyFlagOn(f) {
@@ -5852,4 +6051,4 @@ function forgeUpgradeSlot(who, slot, useProtect, rand) {
   return { ok: true, success, down, protectUsed, lv: getUpgradeLv(who, slot, id), max, itemId: id, slot, who, matId: tier.reqMat, matCount: tier.matCount, colCost: tier.colCost };
 }
 
-export { ensureNewYear35, newYearEquipped35, newYearHint35, placeXiaofeiQuest35, openXiaofeiMerchant35, openXiaofeiQuest35, openXiaofeiTeaser36, openNyMemorial36, openNyPray361, resetDuduHome35, assassinCount220, assassinCfg220, spawnAssassins220, enterChestRoom220, exitChestRoom220, checkChestRoom220, ensureDudu220, updateDudu220, meow220, clickDudu220, updateNpcWander31, vfxForSkill, spawnSkillVfx, weaponGlowColor, weaponMaxUpgradeLv, updateVfx, weaponType, leader, equipOfChar, signatureActive, activeSignatures, skillDamageMult, equipPower, isUpgradeEquip, itemDesc, healFullParty, bossReqLevel, partnerMaxHp, ensureTeamState, TEAM_LOCK_TEXT, unlockChar, syncPartner, ensureCharStates, syncCharState, _preferredWeaponId, trySwap, tryUlt, partnerPathStep, updatePartner, partnerInTelegraph, damagePartner, newPlayer, weaponUpgradeLv, getComputedStats, maxHp, playerAtk, critRate, playerDef, addItem, gainExp, FLOATER_1043, floaterKind1043, floaterEvict1043, floater, outFloater1043, hurtFloater1043, healFloater1043, makeMonster, genMaze, bfsReachable, mazeConnected, FIELD_OBSTACLE_104, _fieldReserved104, _fieldWater104, _sampleFieldPoint104, _fieldLayoutConnected104, genFieldLayout104, spawnFieldMonsters, revealFog, townDecor, fieldDecor, dungeonDecor, dungeonTraps, hitDummy, dummiesInArc, updateTraps, landmarkForFloor, enterScene, maybeSpawnLost, buyItem, sellItem, alchemy, salvageEquip, tryUpgrade, usePowerPotion, useAntidote, npcHasQuest, openFunctionalNpc, openBlackSwordsman, interact, pickupNearestDrop, ensureBondState, bondDone, openBondStory, sideQuestAvailable, ensureStoryLineState, storyLineAvailable, storyLineLockReason, openStoryLine, ensureMedalState, medalStatus, medalOnEliteKill, exchangeMedal, ensureSideState, openSideQuest, ensureNpcInfoState, npcInfoStages, npcInfoUnlocked, bossDropText, npcInfoStageProgress, npcInfoAcceptQuest, _npcInfoUnlock, npcInfoSync, npcInfoOnKill, npcInfoIntelText, npcInfoPanelHeadHtml, buyNpcInfoIntel, openNpcInfoIntel, rollBossDrops, pickPotionId, usePotion, useCrystal, damagePlayer, onPlayerDeath, finalizeDeath, respawnTown, spawnRabbit, killMonster, hitMonster, telegraphHit, updateMonster, tryDodge, trySprint, aimNearest, tryAttack, trySonic, trySkill2, updatePlayer, gmFullClear, toggleGodMode, gmKillAll, questSteps, currentStep, _stepObjDone, questObjectiveProgress, questObjectiveTarget, questStepText, questProgressText, syncQuestProgress, ensureQuestState, currentQuest, questBump, questOnKill, questOnUpgrade, questMonsterTargetIds, isQuestTargetMonster, questGuideTarget, _autoObstacle, autoWalkableCell, findPathAStar, cancelAutoPath, _ringPoint, startAutoPath, updateAutoPath, questTarget, updateQuestMarkers, claimQuestReward, _questExtra, questInteract, _gmFillStep, gmAdvanceQuestStep, gmCompleteQuest, ensureTutorialQ0, tutorialQ0Step, tutorialQ0Text, _tutBanner, startTutorialQ0, _tutAdvance, tutorialOnBuy, tutorialOnEquip, tutorialOnUpgrade, tutorialBankruptcyGuard, tutorialInteract, skipTutorialQ0, ensureStoryState, _storyFlagOn, storyScriptAvailable, findStoryScriptForProp, storyReadCount, _finishStoryScript, playStoryScript, tryStoryScript, ensureEquipSlots, forgeEquipOf, forgeMaxLv, forgeUpgradeSlot , ALBUM_CATALOG368, ALBUM_CHARS368, PRAYER_WISH368, ensureAlbum368, unlockAlbum368, syncAlbumFromProgress368, ensurePrayer368, openTorii368 };
+export { ensureNewYear35, newYearEquipped35, newYearHint35, placeXiaofeiQuest35, openXiaofeiMerchant35, openXiaofeiQuest35, openXiaofeiTeaser36, openNyMemorial36, openNyPray361, resetDuduHome35, assassinCount220, assassinCfg220, spawnAssassins220, enterChestRoom220, exitChestRoom220, checkChestRoom220, ensureDudu220, updateDudu220, meow220, clickDudu220, duduStage375, duduLabel375, openDudu375, DUDU375_LINES, ensureBlackcat376, openBlackcat376, blackcatOnKill376, placeDualChest376, openDualChest376, triggerMimic376, checkMimic376, resetMimic376, blackcatState376, BLACKCAT376_LINES, updateNpcWander31, vfxForSkill, spawnSkillVfx, weaponGlowColor, weaponMaxUpgradeLv, updateVfx, weaponType, leader, equipOfChar, signatureActive, activeSignatures, skillDamageMult, equipPower, isUpgradeEquip, itemDesc, healFullParty, bossReqLevel, partnerMaxHp, ensureTeamState, TEAM_LOCK_TEXT, unlockChar, syncPartner, ensureCharStates, syncCharState, _preferredWeaponId, trySwap, tryUlt, partnerPathStep, updatePartner, partnerInTelegraph, damagePartner, newPlayer, weaponUpgradeLv, getComputedStats, maxHp, playerAtk, critRate, playerDef, addItem, gainExp, FLOATER_1043, floaterKind1043, floaterEvict1043, floater, outFloater1043, hurtFloater1043, healFloater1043, makeMonster, genMaze, bfsReachable, mazeConnected, FIELD_OBSTACLE_104, _fieldReserved104, _fieldWater104, _sampleFieldPoint104, _fieldLayoutConnected104, genFieldLayout104, spawnFieldMonsters, revealFog, townDecor, fieldDecor, dungeonDecor, dungeonTraps, hitDummy, dummiesInArc, updateTraps, landmarkForFloor, enterScene, maybeSpawnLost, buyItem, sellItem, alchemy, salvageEquip, tryUpgrade, usePowerPotion, useAntidote, npcHasQuest, openFunctionalNpc, openBlackSwordsman, interact, pickupNearestDrop, ensureBondState, bondDone, openBondStory, sideQuestAvailable, ensureStoryLineState, storyLineAvailable, storyLineLockReason, openStoryLine, ensureMedalState, medalStatus, medalOnEliteKill, exchangeMedal, ensureSideState, openSideQuest, ensureNpcInfoState, npcInfoStages, npcInfoUnlocked, bossDropText, npcInfoStageProgress, npcInfoAcceptQuest, _npcInfoUnlock, npcInfoSync, npcInfoOnKill, npcInfoIntelText, npcInfoPanelHeadHtml, buyNpcInfoIntel, openNpcInfoIntel, rollBossDrops, pickPotionId, usePotion, useCrystal, damagePlayer, onPlayerDeath, finalizeDeath, respawnTown, spawnRabbit, killMonster, hitMonster, telegraphHit, updateMonster, tryDodge, trySprint, aimNearest, tryAttack, trySonic, trySkill2, updatePlayer, gmFullClear, toggleGodMode, gmKillAll, questSteps, currentStep, _stepObjDone, questObjectiveProgress, questObjectiveTarget, questStepText, questProgressText, syncQuestProgress, ensureQuestState, currentQuest, questBump, questOnKill, questOnUpgrade, questMonsterTargetIds, isQuestTargetMonster, questGuideTarget, _autoObstacle, autoWalkableCell, findPathAStar, cancelAutoPath, _ringPoint, startAutoPath, updateAutoPath, questTarget, updateQuestMarkers, claimQuestReward, _questExtra, questInteract, _gmFillStep, gmAdvanceQuestStep, gmCompleteQuest, ensureTutorialQ0, tutorialQ0Step, tutorialQ0Text, _tutBanner, startTutorialQ0, _tutAdvance, tutorialOnBuy, tutorialOnEquip, tutorialOnUpgrade, tutorialBankruptcyGuard, tutorialInteract, skipTutorialQ0, ensureStoryState, _storyFlagOn, storyScriptAvailable, findStoryScriptForProp, storyReadCount, _finishStoryScript, playStoryScript, tryStoryScript, ensureEquipSlots, forgeEquipOf, forgeMaxLv, forgeUpgradeSlot , ALBUM_CATALOG368, ALBUM_CHARS368, PRAYER_WISH368, ensureAlbum368, unlockAlbum368, syncAlbumFromProgress368, ensurePrayer368, openTorii368 };

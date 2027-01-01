@@ -86,14 +86,14 @@ function charAvatarHtml(id, cls) {
     return '<span class="charAvatarFrame" data-avatar="' + id + '">' + fb + "</span>";
   return '<span class="charAvatarFrame" data-avatar="' + id + '" data-hero-slot106="' + id + '" data-hero-kind106="small">' + fb + '<img class="' + (cls || "charAvatarThumb") + '" src="' + cfg.src + '" alt="' + c.name + `" loading="eager" decoding="async" onload="this.previousElementSibling.style.display='none'" onerror="if(!this.dataset.retry){this.dataset.retry=1;this.src='` + cfg.src + `?v=66';}else{this.style.display='none';}"></span>`;
 }
-var NPC_HEAD_LINES = { shopItem: "歡迎光臨！藥水與水晶都備齊了，活著回來最重要。", shopEquip: "挑把順手的傢伙吧，裝備可是第二條命。", forge: "爐火正旺！把武器交給我，敲出它的極限。", squad: "轉生者，編隊與情報都在這裡——活著攻下下一層。", npc_info: "喲，情報可是要收費的喔。", gate: "傳送門運作正常，選擇你要前往的樓層。" };
+var NPC_HEAD_LINES = { shopItem: "歡迎光臨！藥水與水晶都備齊了，活著回來最重要。", shopEquip: "挑把順手的傢伙吧，裝備可是第二條命。", forge: "爐火正旺！把武器交給我，敲出它的極限。", squad: "先鋒者，編隊與情報都在這裡——活著攻下下一層。", npc_info: "喲，情報可是要收費的喔。", gate: "傳送門運作正常，選擇你要前往的樓層。" };
 function npcHeadHtml(kind) {
   const p = DIALOGUE_PORTRAITS[kind] || DIALOGUE_PORTRAITS[{ npc_info: "NPC_INFO", admin: "ADMIN" }[kind]];
   if (!p)
     return "";
   const headSrc = p.bust || p.src; /* 10-5 千尋屋小春商店頭像用半身（失敗退小圖、再失敗隱藏不破圖） */
   let _heroHead365 = ""; try { const _hp365 = heroPortrait(); const _hs365 = (_hp365 && (_hp365.bust || _hp365.src)) || "./assets/busts/bust_captain.webp"; _heroHead365 = '<img class="npcHeadHero365" data-side365="hero" src="' + _hs365 + '" alt="男主" onerror="this.style.display=\'none\'">'; } catch (e) {}
-  return '<div class="npcHead"><img class="npcHeadAvatar dlgTalk365" data-side365="npc" src="' + headSrc + '" data-fallback-src="' + p.src + '" alt=""' + (p.filter ? ' style="filter:' + p.filter + '"' : "") + ` onerror="if(this.dataset.fallbackSrc&&!this.dataset.tried){this.dataset.tried=1;this.src=this.dataset.fallbackSrc}else{this.style.display='none'}"><div><div class="npcHeadName">` + p.name + '</div><div class="npcHeadLine">「' + (NPC_HEAD_LINES[kind] || "歡迎，轉生者。") + "」</div></div>" + _heroHead365 + "</div>"; /* 3-6-5 NPC左搖動/男主右微暗 */
+  return '<div class="npcHead"><img class="npcHeadAvatar dlgTalk365" data-side365="npc" src="' + headSrc + '" data-fallback-src="' + p.src + '" alt=""' + (p.filter ? ' style="filter:' + p.filter + '"' : "") + ` onerror="if(this.dataset.fallbackSrc&&!this.dataset.tried){this.dataset.tried=1;this.src=this.dataset.fallbackSrc}else{this.style.display='none'}"><div><div class="npcHeadName">` + p.name + '</div><div class="npcHeadLine">「' + (NPC_HEAD_LINES[kind] || "歡迎，先鋒者。") + "」</div></div>" + _heroHead365 + "</div>"; /* 3-6-5 NPC左搖動/男主右微暗 */
 }
 function openSquad() {
   if (S.player.scene !== "TOWN") {
@@ -319,7 +319,7 @@ function _setText(id, v) {
       el.textContent = v;
   }
 }
-function barName1062(charId) { /* 10-6-2 血條名字：新手隊長=玩家自訂名（照現行資料不寫死），其餘=主角名；換位 後 leaderId/partner.id 互換，名字自然跟著換 */
+function barName1062(charId) { /* 10-6-2 血條名字：新手隊長=玩家自訂名（照現行資料不寫死），其餘=主角名；換位後 leaderId/partner.id 互換，名字自然跟著換 */
   if (!charId) return "";
   if (charId === "NOVICE") return S.player.playerName || CHARACTER_ROSTER.NOVICE.name;
   return (CHARACTER_ROSTER[charId] || {}).name || charId;
@@ -368,7 +368,7 @@ function updatePatch6UI() {
       }
     }
   }
-  _setText("hudName", (S.player.title ? "《" + S.player.title + "》" : "") + (S.player.playerName || "無名轉生者") + "・" + leader().name + " Lv" + S.player.level + (S.player.poison > 0 ? "  ☠中毒" : "") + (S.player.slowT > 0 ? "  ❄減速" : "") + (S.godMode ? "  \uD83D\uDEE1️無敵" : ""));
+  _setText("hudName", (S.player.title ? "《" + S.player.title + "》" : "") + (S.player.playerName || "無名先鋒者") + "・" + leader().name + " Lv" + S.player.level + (S.player.poison > 0 ? "  ☠中毒" : "") + (S.player.slowT > 0 ? "  ❄減速" : "") + (S.godMode ? "  \uD83D\uDEE1️無敵" : ""));
   _setText("hpName1062", barName1062(S.player.leaderId)); /* 10-6-2 隊長名字寫在血條上（左名） */
   _setText("hpNum1062", "HP " + Math.ceil(S.player.hp) + "/" + maxHp()); /* 右 HP 數字，與名字並存不互蓋 */
   { /* 10-5-17：隊長（上方 #hpBarWrap 短條）＋搭檔左側直排短條；無搭檔只顯示隊長 */
@@ -407,7 +407,7 @@ function updatePatch6UI() {
     }
   }
   _setText("hudSub", "第 " + S.player.floor + " 層・" + { TOWN: "城鎮", FIELD: "野外", LABYRINTH: "迷宮", BOSS: "領主房" }[S.player.scene] + "・金幣 " + S.player.col + "・EXP " + S.player.exp + "/" + 500 * S.player.level);
-  { /* 10-6-7 HUD 收合樣板：名字左、血條右、休整區/EQUIPPED 行、HP/LV、搭檔小列（換位 後 leaderId/partner 互換名字自然更新） */
+  { /* 10-6-7 HUD 收合樣板：名字左、血條右、休整區/EQUIPPED 行、HP/LV、搭檔小列（換位後 leaderId/partner 互換名字自然更新） */
     if (document.getElementById("hudMini1067")) {
       _setText("hudMiniName1067", barName1062(S.player.leaderId));
       const _mf1067 = document.getElementById("hudMiniFill1067");
@@ -472,14 +472,14 @@ function updatePatch6UI() {
   }
   if (S.banner && S.bannerT > 0 && S.banner !== S._lastBannerLogged) {
     S._lastBannerLogged = S.banner;
-    logMsg(/燉鍋兔|警告|狂暴/.test(S.banner) ? "monster" : "system", S.banner);
+    logMsg(/霜火兔|警告|狂暴/.test(S.banner) ? "monster" : "system", S.banner);
   }
   if (S.bannerT <= 0)
     S._lastBannerLogged = "";
   for (const _n of NPC_CONFIG.TOWN_NPCS)
     npcLines[_n.kind] = _n.name + "：" + _n.greeting;
-  npcLines.storyRapier = "受困的艾比：救命……先清光周圍的怪物！";
-  npcLines.questPartnerTamer = "馴獸使少女：小龍受傷了，幫幫我……";
+  npcLines.storyRapier = "艾比：救命……先清光周圍的怪物！";
+  npcLines.questPartnerTamer = "艾波：小龍受傷了，幫幫我……";
   npcLines.storyAxe = "艾莉兒：影縫忍殺者太快了，幫我一把！";
   npcLines.storyElf = "艾利：水都的運河很安靜，我們一起走吧。";
   npcLines.questBlack = "波琳：跟緊我的劍。";
@@ -574,7 +574,7 @@ function shopkeeperWink105() { /* 10-5 千尋屋小春成交切 wink（A槽＋�
   }
 }
 
-/* ===== 10-6-7 Information 對話模板（董事長圖4）=====
+/* ===== 10-6-7 Information 對話模板（專案定案圖4）=====
    白標題條＋淺灰內容區＋白底按鈕列；選中按鈕藍色膠囊，←/→（及 hover/點選）切換、藍色跟著跑，Enter 確認、Esc 取消（有取消鈕時）。
    套用：返回登入 確認（main.js）、入場歡迎回來/角色建立、一般確認框（__bbhConfirm）、
    面板型確認（高樓層傳送警告/兔肉/高級復活水晶，showPanel 偵測裝飾）。
@@ -669,7 +669,7 @@ function closePanel() {
   syncDlgTouch1051(); /* 10-5-1 對話關閉後觸控鍵盤恢復顯示（依手動偏好） */
 }
 var _shopSel = {};
-/* ===== 10-6-6 道具商店數量選擇（董事長指令）=====
+/* ===== 10-6-6 道具商店數量選擇（專案定案指令）=====
    範圍：道具商店「購買」分頁的消耗品（無 slot）每個可買物品在詳情區有 －／數量／＋；
    武具商店裝備為單件自動裝備、鍛造為強化/拆解、煉金為固定配方，皆不適用數量（維持原流程）。
    數量下限 1、上限 min(99, floor(持有金幣/單價))；即時總價與買後餘額/不足提示；
@@ -792,7 +792,7 @@ function openEquipShop(tab) {
   if (tab === "buy")
     h += shopStockHtml(cfg);
   else {
-    h += "<h3>出售（素材半價，S級燉鍋兔肉 2,000 金幣 全價）</h3>";
+    h += "<h3>出售（素材半價，霜火兔肉 2,000 金幣 全價）</h3>";
     let any = false;
     for (const id in S.player.bag) {
       const it = ITEM_CONFIG[id];
@@ -870,9 +870,9 @@ function requestFloor(f, dest, opts) {
   return true;
 }
 
-/* ===== 10-6-3 右側快捷列設定（董事長指令）＋10-6-6 第四欄預設力量藥水 =====
+/* ===== 10-6-3 右側快捷列設定（專案定案指令）＋10-6-6 第四欄預設力量藥水 =====
    右側 #itemBar 只顯示圖示+x數量（名稱在 title/aria-label）；下拉選單「物品→⚡ 快捷列設定」
-   四格可選 回復藥水（合計）/解毒水晶/傳送水晶/狂暴力量藥劑（董事長稱力量藥水，ID POTION_ATK_BUFF）/S級燉鍋兔肉/（不顯示），
+   四格可選 回復藥水（合計）/解毒水晶/傳送水晶/狂暴力量藥劑（專案定案稱力量藥水，ID POTION_ATK_BUFF）/霜火兔肉/（不顯示），
    選到別格已有物品互換不重複。10-6-6 預設改藥水/解毒/傳送水晶/狂暴力量藥劑，偏好改新 key
    bbh_item_bar_1066 一次性重置（舊 bbh_item_bar_1063 不讀不刪、回退舊版保留），之後自訂寫新 key
    重整保留、不每次重置；不寫存檔本體。手機直立只露前2格、桌面4格；鍵盤1~4維持固定物品
@@ -884,7 +884,7 @@ var ITEM_BAR_DEFS_1063 = {
   antidote: { name: "解毒水晶", icon: "./assets/items/icon_item_crystal_antidote.webp?v=3-2", cntId: "cntAntidote", glyph: "💠" },
   crystal: { name: "傳送水晶", icon: "./assets/items/icon_item_crystal_teleport.webp?v=3-2", cntId: "cntCrystal", glyph: "🔷" },
   power: { name: "狂暴力量藥劑", icon: "./assets/items/icon_item_potion_atk_buff.webp?v=3-2", cntId: "cntPower1063", glyph: "🔥" },
-  meat: { name: "S級燉鍋兔肉", icon: "./assets/items/icon_item_ragout_rabbit_meat.webp?v=3-2", cntId: "cntMeat", glyph: "🍖" }, /* 3-2 圖示加版本參數避舊快取，載入失敗顯示 glyph 不消失 */
+  meat: { name: "霜火兔肉", icon: "./assets/items/icon_item_ragout_rabbit_meat.webp?v=3-2", cntId: "cntMeat", glyph: "🍖" }, /* 3-2 圖示加版本參數避舊快取，載入失敗顯示 glyph 不消失 */
   none: { name: "（不顯示）", icon: "", cntId: "" }
 };
 function _validItemBar1063(v) {
@@ -967,11 +967,11 @@ function openShortcut1063() {
 function confirmMeat() {
   if ((S.player.bag.RAGOUT_RABBIT_MEAT || 0) <= 0) {
     S.bannerColor = null;
-    S.banner = "沒有S級燉鍋兔肉";
+    S.banner = "沒有霜火兔肉";
     S.bannerT = 2;
     return;
   }
-  showPanel('<h2>S級燉鍋兔肉</h2><p>確定要直接食用（永久 HP+50）嗎？若想換取 2000 金幣 請前往城鎮商店出售區出售</p><button id="eatMeat">確定食用</button><button id="cancelMeat">取消</button>');
+  showPanel('<h2>霜火兔肉</h2><p>確定要直接食用（永久 HP+50）嗎？若想換取 2000 金幣 請前往城鎮商店出售區出售</p><button id="eatMeat">確定食用</button><button id="cancelMeat">取消</button>');
   document.getElementById("eatMeat").onclick = () => {
     if ((S.player.bag.RAGOUT_RABBIT_MEAT || 0) <= 0) {
       closePanel();
@@ -981,7 +981,7 @@ function confirmMeat() {
     S.player.permHp = Math.min(5000, (S.player.permHp || 0) + 50);
     S.player.hp = Math.min(maxHp(), S.player.hp + 50);
     S.bannerColor = null;
-    S.banner = "食用S級燉鍋兔肉：最大HP永久+50";
+    S.banner = "食用霜火兔肉：最大HP永久+50";
     S.bannerT = 3;
     save(true);
     closePanel();
@@ -1039,7 +1039,7 @@ function openBag(detailId) {
       h += '<button data-eq="' + id + '">' + itemIconHtml(id) + it.name + (it.slot && (isUpgradeEquip(id, S.player.leaderId) || S.player.partnerId && isUpgradeEquip(id, S.player.partnerId)) ? ' <span class="upArrow">⬆</span>' : "") + " x" + S.player.bag[id] + (it.slot ? "（點看說明）" : id === "RAGOUT_RABBIT_MEAT" ? "（點擊食用：永久HP+50；或商店賣2000）" : "") + "</button>";
     }
   }
-  h += '<button data-open-equip="1">⚔️ 雙人裝備（G）</button><p>快捷鍵：Y 劍技一／R 劍技二／T 奧義／Q 切換／F 閃避／Shift 疾跑／1 藥水／2 解毒水晶／3 傳送水晶（Boss房禁用）／C 選單／E 互動／B 背包／G 雙人裝備</p><button data-close="1">關閉</button>';
+  h += '<button data-open-equip="1">⚔️ 雙人裝備（G）</button><p>快捷鍵：Y 戰技一／R 戰技二／T 奧義／Q 切換／F 閃避／Shift 疾跑／1 藥水／2 解毒水晶／3 傳送水晶（Boss房禁用）／C 選單／E 互動／B 背包／G 雙人裝備</p><button data-close="1">關閉</button>';
   showPanel(h);
   document.querySelectorAll("[data-eq]").forEach((b) => b.onclick = () => {
     const it = ITEM_CONFIG[b.dataset.eq];
@@ -1077,7 +1077,7 @@ function openBag(detailId) {
       return;
     }
     if (it.id === "RAGOUT_RABBIT_MEAT") {
-      showPanel('<h2>S級燉鍋兔肉</h2><p>確定要直接食用（永久 HP+50）嗎？若想換取 2000 金幣 請前往城鎮商店出售區出售</p><button id="eatMeat">確定食用</button><button id="cancelMeat">取消</button>');
+      showPanel('<h2>霜火兔肉</h2><p>確定要直接食用（永久 HP+50）嗎？若想換取 2000 金幣 請前往城鎮商店出售區出售</p><button id="eatMeat">確定食用</button><button id="cancelMeat">取消</button>');
       document.getElementById("eatMeat").onclick = () => {
         if ((S.player.bag.RAGOUT_RABBIT_MEAT || 0) <= 0) {
           openBag();
@@ -1087,7 +1087,7 @@ function openBag(detailId) {
         S.player.permHp = Math.min(5000, (S.player.permHp || 0) + 50);
         S.player.hp = Math.min(maxHp(), S.player.hp + 50);
         S.bannerColor = null;
-        S.banner = "食用S級燉鍋兔肉：最大HP永久+50";
+        S.banner = "食用霜火兔肉：最大HP永久+50";
         S.bannerT = 3;
         save(true);
         openBag();
@@ -1102,7 +1102,7 @@ function openBag(detailId) {
   return true;
 }
 
-/* ===== 10-6-4 更好裝備提示（董事長指令）=====
+/* ===== 10-6-4 更好裝備提示（專案定案指令）=====
    背包有比目前已裝備戰力更高的可換裝備時：雙人裝備對應格綠色向上箭頭 ↑，
    下拉選單「🎒 物品」父項與「⚔️ 雙人裝備 (G)」子項帶紅點（比照 chatFabDot）。
    判定用既有 equipPower 戰力比較（同候選列 diff 口徑）；隊長/搭檔各自判定，
@@ -1860,7 +1860,7 @@ function closeBbhMenu() {
 function openRename() {
   showPanel('<h2>✏️ 修改角色代號</h2><p>原創主角（NOVICE）代號，1~10 字</p><input id="renameInput" maxlength="10"><button id="renameOk">確認修改</button><button data-close="1">取消</button>');
   const inp = document.getElementById("renameInput");
-  inp.value = S.player.playerName || "無名轉生者";
+  inp.value = S.player.playerName || "無名先鋒者";
   document.getElementById("renameOk").onclick = () => {
     const name = (inp.value || "").replace(/[<>&"']/g, "").trim().slice(0, 10);
     if (!name) {
@@ -1919,13 +1919,13 @@ function returnToEnterTower() {
   return true;
 }
 
-/* ===== 10-6-4 擊殺首領恭喜對話視窗（董事長指令）=====
+/* ===== 10-6-4 擊殺首領恭喜對話視窗（專案定案指令）=====
    結算（掉落/成就/金幣行）完成後才跳；秀隊長＋搭檔半身圖
    （主角團圖開=透明半身圖、關=程式繪圖，沿用 equipBustHtml1018；無搭檔只秀隊長）。
    確認後進入下一層照既有 requestFloor 流程（F15+ 警告照舊）；
    F20 照既有結局回城結算、不進 F21。雙子兩隻都死才會走到這裡（killMonster 守門）。 */
 function showBossClear1064(info) {
-  /* 10-6-5（董事長圖）：Congratulations!! Boss Battle Result 結算（深色底/白條/數據列/半身圖置底/OK） */
+  /* 10-6-5（專案定案圖）：Congratulations!! Boss Battle Result 結算（深色底/白條/數據列/半身圖置底/OK） */
   const floor = (info && info.floor) || S.player.floor || 1;
   const bossName = (info && info.bossName) || "";
   const isFinal = floor >= CONFIG.PLAYABLE_FLOOR;
@@ -1943,8 +1943,8 @@ function showBossClear1064(info) {
     + row("Max Damage", (st.maxDamage || 0).toLocaleString())
     + row("Battle Member", st.member || (hasPartner ? 2 : 1))
     + row("Dead", st.dead || 0)
-    + row("MVP", st.mvp || S.player.playerName || "無名轉生者")
-    + row("Last Attack", st.lastAttack || S.player.playerName || "無名轉生者")
+    + row("MVP", st.mvp || S.player.playerName || "無名先鋒者")
+    + row("Last Attack", st.lastAttack || S.player.playerName || "無名先鋒者")
     + row("Clear Rank", st.rank || "C", "bossRankRow1065")
     + "</div>";
   h += '<div class="bossClearBusts1064 bossClearBusts1065' + (hasPartner ? "" : " bossClearSolo1064") + '">'
@@ -1962,7 +1962,7 @@ function showBossClear1064(info) {
   return true;
 }
 function openVersion() {
-  /* 10-6-4（董事長指令）：版本與更新日誌每版只留一顆按鈕、點開展開再點收合、預設全收合；
+  /* 10-6-4（專案定案指令）：版本與更新日誌每版只留一顆按鈕、點開展開再點收合、預設全收合；
      專攻全破報告與首領最大單擊各藏一顆按鈕在此面板。內容不刪（summary/highlights/硬編三節/changelog 全併入對應版本）。 */
   const entries = [], byKey = {};
   const addEntry = (ver, html) => {
@@ -1985,30 +1985,13 @@ function openVersion() {
     const hm = String(t).match(/^([0-9]+-[0-9]+(?:-[0-9]+)?[A-Z]?)/);
     addEntry(hm ? hm[1] : VERSION_INFO.label, '<ul style="margin:6px 0 10px 18px;line-height:1.7"><li>' + t + "</li></ul>");
   }
-  /* 硬編三節（10-5 / 10-4-7 / 10-4-6R，內容照舊） */
-  addEntry("10-5", "<h3>🖼️ 10-5 接圖與對話視窗</h3><ul style=\"margin:6px 0 10px 18px;line-height:1.7\">"
-    + "<li>D區17怪＋A區10支線NPC拆圖去背192x192全接線（森本芽衣優先），F11–F20怪物消通用模板；半身512x640千尋屋小春idle/wink、波琳、艾比。</li>"
-    + "<li>對話A槽左NPC半身（千尋屋小春成交切wink）、B槽右隊長/雙人半身發言者提亮；點開啟商店跳出獨立紅色商店視窗（z45分層、關閉回對話）。</li>"
-    + "<li>缺圖fallback：A槽專屬→小圖置中→名稱徽章禁破圖、B槽搭檔缺圖收合單人/雙缺退純文字保留商店按鈕、640x768比例容器鎖定。守穩CRC32／#itemBar直排／Y鍵／核心數值，驗收見 DV_CHECKLIST_10_5.md。</li></ul>");
-  addEntry("10-4-7", "<h3>🏰 10-4-7 修補＋三大主城</h3><ul style=\"margin:6px 0 10px 18px;line-height:1.7\">"
-    + "<li>王城近衛劍士補圖消淡紫橢圓；灰藍直條改群系石柱；紅框 AOE 疊加收斂；群聚名牌血條防疊。</li>"
-    + "<li>三大主城：F1–10 河橋城堡、F11–15 懸崖港灣、F16–20 極地雪原半合掌村（陡峭覆雪三角屋頂）。守穩 42×42／CRC32／Y 鍵／E 不誤放 R。</li>"
-    + "<li>20+10 玩家真引擎實跑 10-4-6R：全破 22/30（桌面 15/20、手機 7/10）、成就平均 51.9、pageerror 0；F6/F11/F16 雙端截圖、CRC32 三條、幀率量測見 REPORT_30_PLAYERS_10_4_6R.md。</li></ul>");
-  addEntry("10-4-6R", "<h3>🧪 10-4-6R 修補（承接 10-4-5 雙平台實測問題，砍 123 保流暢）</h3><ul style=\"margin:6px 0 10px 18px;line-height:1.7\">"
-    + "<li>雙玩家皆跑完城鎮→野外→迷宮→領主房；F11/F16 城鎮/野外/迷宮截圖抽驗完成（assets/test1045/）；CRC32 三條匯入（合法往返/竄改拒收/舊格式相容）全過。</li>"
-    + "<li>10-4-6R 已根治：E 無目標不再 fallback 放 R（加防連發鎖）；傳送門判定 1.6→2.9 格 360°，光暈邊緣按 E 只進門；迷宮底色拉亮＋玩家暖光＋領主門導引光柱；邊緣純色填色收斂露底；領主門面板空值守門（pageerror=0）；缺圖 NPC/怪物補圖、名牌高對比；右下技能鍵 K 改 Y。</li>"
-    + "<li>正常項：迷宮入口門後 2.4 格 E 可進（360° 判定）、傳送門 1.0 格選單與管理員入口、城鎮北岸自動尋路經橋、T 奧義與冷卻橫幅、領主門等級守門與推門進房。</li>"
-    + "<li>點地走路：左鍵為普攻、無點地移動（設計如此）。完整證據見 REPORT_10_4_5_DUAL_PLATFORM.md。</li></ul>");
   /* changelog 依 build 歸版（同版多筆併入同一顆按鈕） */
   for (const c of VERSION_INFO.changelog || [])
     addEntry(String(c.build).replace(/^Build\s+/, "Build "), "<p style=\"margin:10px 0;line-height:1.65\"><b>" + c.build + "</b><br>" + String(c.note).split("；").join("；<br>") + "</p>");
-  entries.sort((a,b)=>((b.ver.startsWith("3-6-")?1:0)-(a.ver.startsWith("3-6-")?1:0)) || String(b.ver).localeCompare(String(a.ver),undefined,{numeric:true})); /* 3-6-12 最新版置頂 */
+  entries.sort((a,b)=>((b.ver.startsWith("3-")?1:0)-(a.ver.startsWith("3-")?1:0)) || String(b.ver).localeCompare(String(a.ver),undefined,{numeric:true})); /* 3-6-12 最新版置頂 */
   const p = S.player || {}, bmh = p.bossMaxHit || {};
   let h = '<div class="verWrap1064" style="max-height:76vh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding-right:4px">';
   h += "<h2>ℹ️ 版本與更新日誌</h2><p>當前版本：<b>" + VERSION_INFO.label + "</b>（每版一顆按鈕，點開看更新內容、再點收合；預設全收合）</p>";
-  h += '<button id="verR20Btn1064">📊 專攻全破＋30人統計</button>';
-  h += '<button id="verBossHitBtn1064" aria-expanded="false">🏆 首領最大單擊（逐層，只升不降）</button>';
-  h += '<div id="verBossHit1064" hidden><h3>首領最大單擊（逐層，只升不降）</h3><p>' + Array.from({ length: 20 }, function (_, i) { return "F" + (i + 1) + " " + (bmh[i + 1] || "—"); }).join("　") + "</p></div>";
   entries.forEach((e, i) => {
     h += '<button class="verBtn1064" data-ver-idx1064="' + i + '" aria-expanded="false">▸ ' + e.ver + '</button>'
       + '<div class="verBody1064" data-ver-body1064="' + i + '" hidden>' + e.html + "</div>";
@@ -2017,9 +2000,6 @@ function openVersion() {
   h += '<button id="verClose">關閉</button>';
   showPanel(h);
   document.getElementById("verClose").onclick = () => closePanel();
-  document.getElementById("verR20Btn1064").onclick = () => { const _rp = document.getElementById("r20panel"); if (_rp) _rp.classList.add("open"); };
-  const bhBtn = document.getElementById("verBossHitBtn1064"), bhBox = document.getElementById("verBossHit1064");
-  bhBtn.onclick = () => { const open = bhBox.hidden; bhBox.hidden = !open; bhBtn.setAttribute("aria-expanded", String(open)); };
   document.querySelectorAll("[data-ver-idx1064]").forEach((b) => b.onclick = () => {
     const body = document.querySelector('[data-ver-body1064="' + b.dataset.verIdx1064 + '"]');
     if (!body) return;
@@ -2042,11 +2022,11 @@ function obEl(tag, text, cls) {
 var bsSplashDismissed = false;
 var loginPhase216 = "phase0-beach"; /* 2-16 登入狀態機：phase0-beach→phase1-beam→phase2-tower */
 /* ===== 3-3 開場序幕 9 段狀態機 ===== */
-var intro33 = { step: "INTRO_BEACH", lockUntil: 0, lineIdx: 0, name: "轉生者", cape: "deepBlue", force: false };
+var intro33 = { step: "INTRO_BEACH", lockUntil: 0, lineIdx: 0, name: "先鋒者", cape: "deepBlue", force: false };
 var INTRO33_LINES = [
-  ["塔主", "轉生者，歡迎來到黑塔世界"],
+  ["塔主", "先鋒者，歡迎來到黑塔世界"],
   ["塔主", "這邊是一個刀與劍的世界，想要離開，只能去挑戰黑塔迷宮"],
-  ["轉生者", "我的朋友呢？我們剛剛還在沙灘玩"],
+  ["先鋒者", "我的朋友呢？我們剛剛還在沙灘玩"],
   ["塔主", "她們也轉生到這個世界了，想要救她們，就要找到她們一起冒險挑戰黑塔"],
   ["塔主", "準備好了嗎？"]
 ];
@@ -2057,7 +2037,7 @@ function intro33Locked() { return Date.now() < intro33.lockUntil; }
 var INTRO_TOWER_BUST3610 = "./assets/busts/bust_reina_dark3610.webp";
 var INTRO_TOWN_BUST3611 = "./assets/busts/bust_reina_town3611.webp"; /* 3-6-11 進主城後紅白半身 */
 function dlgHeroSideHtml365(nameOverride) { /* 3-6-5 男主右側立繪(既有大半身,失敗退小圖再退隱藏不破圖) */
-  let src = "./assets/busts/bust_captain.webp", fb = "./assets/chars/char_captain.webp", name = nameOverride || "轉生者";
+  let src = "./assets/busts/bust_captain.webp", fb = "./assets/chars/char_captain.webp", name = nameOverride || "先鋒者";
   try { const hp = heroPortrait(); if (hp) { src = hp.bust || hp.src || src; fb = hp.src || fb; if (!nameOverride) name = (S.player && (S.player.playerName || S.player.name)) || name; } } catch (e) {}
   return '<figure class="dlgSide365 dlgHero365" data-side365="hero"><img src="' + src + '" alt="男主" data-fallback-src="' + fb + '" onerror="if(this.dataset.fallbackSrc&&!this.dataset.tried365){this.dataset.tried365=1;this.src=this.dataset.fallbackSrc}else{this.closest(\'figure\').style.display=\'none\'}"><figcaption>' + name + "</figcaption></figure>";
 }
@@ -2068,7 +2048,7 @@ function introDuo365(speaker, phase) { /* phase:tower=黑化圖標籤塔主,town
   const left = obEl("figure", null, "dlgSide365 dlgTower365" + (towerTalk ? " dlgTalk365" : " dlgDim365"));
   left.dataset.side365 = "tower"; left.setAttribute("aria-hidden", "true");
   left.innerHTML = '<img src="' + (_town3611 ? INTRO_TOWN_BUST3611 : INTRO_TOWER_BUST3610) + '" alt="' + (_town3611 ? "黑咲玲奈" : "塔主") + '" data-tower-bust3610="1" onerror="if(!this.dataset.tried3610){this.dataset.tried3610=1;this.src=&quot;./assets/busts/bust_reina_architect.png&quot;}else{this.style.display=&quot;none&quot;}">' + "<figcaption>" + (_town3611 ? "黑咲玲奈" : "塔主") + "</figcaption>";
-  const rightWrap = obEl("div"); rightWrap.innerHTML = dlgHeroSideHtml365((S.player && S.player.playerName) || intro33.name || "轉生者");
+  const rightWrap = obEl("div"); rightWrap.innerHTML = dlgHeroSideHtml365((S.player && S.player.playerName) || intro33.name || "先鋒者");
   const right = rightWrap.firstChild;
   if (right) right.classList.add(heroTalk ? "dlgTalk365" : "dlgDim365");
   duo.appendChild(left); if (right) duo.appendChild(right);
@@ -2100,7 +2080,7 @@ function startIntro33Faint() { /* INTRO_FAINT_BLACKOUT */
   return true;
 }
 function intro33Wake() { intro33Set("INTRO_WAKE_MODAL"); const ob = document.getElementById("onboard"); ob.style.background = "";
-  intro33Panel("轉生者", "我怎麼了，這是哪", [{ label: "確認", id: "intro33WakeOk", fn: () => intro33Tower(0) }]); }
+  intro33Panel("先鋒者", "我怎麼了，這是哪", [{ label: "確認", id: "intro33WakeOk", fn: () => intro33Tower(0) }]); }
 function intro33Tower(i) { intro33Set("INTRO_TOWER_SHADOW"); intro33.lineIdx = i;
   const ob = document.getElementById("onboard"); ob.dataset.loginStage = "intro33-tower";
   const line = INTRO33_LINES[i];
@@ -2113,7 +2093,7 @@ function intro33TownBackdrop() { /* 3-4 轉場結束瞬間底層切初始城鎮�
   const ob = document.getElementById("onboard");
   if (!intro33.townReady) {
     clearAllSaves(); S.player = newPlayer();
-    S.player.playerName = "轉生者"; S.player.name = "轉生者"; S.player.capeColor = "deepBlue";
+    S.player.playerName = "先鋒者"; S.player.name = "先鋒者"; S.player.capeColor = "deepBlue";
     S.player.leaderId = "NOVICE"; S.player.unlockedChars = ["NOVICE"];
     S.player.equip.WEAPON = "WPN_TRAINING_SWORD";
     S.player.col = ONBOARDING_FLOW.initial.col; S.player.bag.POTION_HP_SMALL = ONBOARDING_FLOW.initial.potions;
@@ -2136,27 +2116,27 @@ function intro33ColorTown() { intro33Set("TRANSITION_COLOR_TOWN"); intro33Lock(1
   document.getElementById("onboardBody").innerHTML = "";
   setTimeout(() => { ob.classList.remove("beam"); intro33TownBackdrop(); intro33Arrival(); }, 1200); }
 function intro33Arrival() { intro33Set("TOWN_ARRIVAL_LINE");
-  intro33Panel("轉生者", "這是哪？", [{ label: "繼續 ▶", id: "intro33ArrivalNext", fn: () => intro33Reception(0) }], "town"); }
+  intro33Panel("先鋒者", "這是哪？", [{ label: "繼續 ▶", id: "intro33ArrivalNext", fn: () => intro33Reception(0) }], "town"); }
 function intro33Reception(i) { intro33Set("TOWN_RECEPTION_NAME");
-  const lines = ["嗨，又是一個轉生者嗎？", "你的名字是什麼？"];
+  const lines = ["嗨，又是一個先鋒者嗎？", "你的名字是什麼？"];
   if (i < lines.length) { intro33Panel("黑咲玲奈", lines[i], [{ label: "繼續 ▶", id: "intro33ReceptNext", fn: () => intro33Reception(i + 1) }], "town"); return; }
   const body = document.getElementById("onboardBody"); body.innerHTML = "";
   const panel = obEl("div", null, "obPanel bbhInfo1067 intro33Panel");
   panel.appendChild(introDuo365("黑咲玲奈", "town")); /* 3-6-5 命名段同左右立繪,塔主說話搖動 */
   panel.appendChild(obEl("h2", "黑咲玲奈")); panel.appendChild(obEl("p", "你的名字是什麼？"));
-  const input = document.createElement("input"); input.id = "intro33Name"; input.maxLength = ONBOARDING_FLOW.maxNameLen; input.value = "轉生者";
+  const input = document.createElement("input"); input.id = "intro33Name"; input.maxLength = ONBOARDING_FLOW.maxNameLen; input.value = "先鋒者";
   panel.appendChild(input);
   /* 3-4 命名彈窗精簡：移除披風快選，僅輸入框+確認/取消 */
   const brow = obEl("div", null, "bbhInfoBtnRow1067");
   const ok = obEl("button", "確認"); ok.id = "intro33NameOk";
   const confirmName = () => { if (intro33Locked()) return; intro33Lock();
-    intro33.name = sanitizeSaveText(input.value, ONBOARDING_FLOW.maxNameLen) || "轉生者"; intro33Choice(); };
+    intro33.name = sanitizeSaveText(input.value, ONBOARDING_FLOW.maxNameLen) || "先鋒者"; intro33Choice(); };
   ok.onclick = confirmName;
   const cancel = obEl("button", "取消"); cancel.id = "intro33NameCancel";
-  cancel.onclick = () => { input.value = "轉生者"; input.focus(); }; /* 取消防呆：回預設不離開流程 */
+  cancel.onclick = () => { input.value = "先鋒者"; input.focus(); }; /* 取消防呆：回預設不離開流程 */
   brow.appendChild(ok); brow.appendChild(cancel); panel.appendChild(brow); body.appendChild(panel);
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); confirmName(); }
-    if (e.key === "Escape") { e.preventDefault(); input.value = "轉生者"; } e.stopPropagation(); });
+    if (e.key === "Escape") { e.preventDefault(); input.value = "先鋒者"; } e.stopPropagation(); });
   try { input.focus({ preventScroll: true }); input.select(); } catch (_) {}
 }
 function intro33Choice() { intro33Set("TOWN_INTRO_CHOICE");
@@ -2165,7 +2145,7 @@ function intro33Choice() { intro33Set("TOWN_INTRO_CHOICE");
     { label: "開始主線劇情", id: "intro33Main", fn: () => intro33Ready("MAIN_STORY") }], "town"); }
 function intro33Ready(choice) { intro33Set("TOWN_READY");
   if (!intro33.townReady) { clearAllSaves(); S.player = newPlayer(); } /* 3-4 已在城鎮底圖則沿用同一玩家/場景 */
-  S.player.playerName = intro33.name || "轉生者"; S.player.name = S.player.playerName;
+  S.player.playerName = intro33.name || "先鋒者"; S.player.name = S.player.playerName;
   S.player.capeColor = CAPE_COLORS[intro33.cape] ? intro33.cape : "deepBlue";
   S.player.leaderId = "NOVICE"; S.player.unlockedChars = ["NOVICE"];
   S.player.equip.WEAPON = "WPN_TRAINING_SWORD";
@@ -2447,7 +2427,8 @@ function start黑咲玲奈Guide() {
   return true;
 }
 function applyOpeningStep() {
-  if (S._intro33SkipOpening) { S._intro33SkipOpening = false; return finishOpeningToTutorial(); } /* 3-3 舊塔主宣言移除 */
+  return finishOpeningToTutorial(); /* 3-7 舊塔主開場白移除，進場沙灘→黑塔→村莊 */
+  if (S._intro33SkipOpening) { S._intro33SkipOpening = false; return finishOpeningToTutorial(); }
   document.querySelectorAll(".guideHighlight").forEach((el) => el.classList.remove("guideHighlight"));
   const box = document.getElementById("guideBox");
   if (box)
@@ -2622,7 +2603,7 @@ function mountDvPanelStep7() {
 <label><input id="spriteBaseline" type="checkbox"> 顯示角色鞋底紅點基準線</label><br>
 <button data-dv="spawn15">生成15隻怪</button><button data-dv="heal">滿血</button>
 <button data-dv="f1">傳送1層</button><button data-dv="f2">傳送2層</button><button data-dv="f3">傳送3層</button><button data-dv="f4">傳送4層</button><button data-dv="f5">傳送5層</button><button data-dv="f6">傳送6層</button><button data-dv="f7">傳送7層</button><button data-dv="f8">傳送8層</button><button data-dv="f9">傳送9層</button><button data-dv="f10">傳送10層</button>
-<button data-dv="suicide">一鍵自殺</button><button data-dv="town">回城</button><button data-dv="wipe">刪存檔重開</button><button data-dv="points30">+30自由點</button><button data-dv="godgear">神裝+礦石x50+保護石x10</button><button data-dv="weapons">發三武器</button><button data-dv="rabbit">召喚燉鍋兔</button><button data-dv="loot100">模擬掉落100隻</button><button data-dv="unlockall">解鎖全角色</button><button data-dv="reviveall">復活全隊</button><button data-dv="partnerdown">搭檔力竭/復活</button><button data-dv="entertower">一鍵清除存檔並重返 ENTER THE TOWER（測試全新開局）</button>
+<button data-dv="suicide">一鍵自殺</button><button data-dv="town">回城</button><button data-dv="wipe">刪存檔重開</button><button data-dv="points30">+30自由點</button><button data-dv="godgear">神裝+礦石x50+保護石x10</button><button data-dv="weapons">發三武器</button><button data-dv="rabbit">召喚霜火兔</button><button data-dv="loot100">模擬掉落100隻</button><button data-dv="unlockall">解鎖全角色</button><button data-dv="reviveall">復活全隊</button><button data-dv="partnerdown">搭檔力竭/復活</button><button data-dv="entertower">一鍵清除存檔並重返 ENTER THE TOWER（測試全新開局）</button>
 <div id="dvInfo"></div></div>`;
   document.body.appendChild(dv);
   return true;
@@ -2660,7 +2641,7 @@ function sendChatMessage(raw) {
   }
   if (text.toLowerCase() === CHAT_CONFIG.gmCode.toLowerCase())
     return dvGmEnabled() ? activateGM() : true; /* STEP7 正式版密技失效、不回顯 */
-  logMsg("player", (S.player.playerName || "無名轉生者") + "：" + text);
+  logMsg("player", (S.player.playerName || "無名先鋒者") + "：" + text);
   return true;
 }
 function dismissIntroWarning() {
@@ -2688,7 +2669,7 @@ function syncBbhMenuLocks() {
   });
   return locked;
 }
-/* ===== 10-6-2 右上小地圖三段切換（董事長指令）=====
+/* ===== 10-6-2 右上小地圖三段切換（專案定案指令）=====
    點按循環：小地圖（現行右上）→ 大地圖（邊長約小地圖x3、置中、長寬鎖）→ 小圖示（右上44px鈕）→ 小地圖。
    偏好不記憶（不寫 localStorage），每次載入預設小地圖。首領房 CSS 隱藏地圖與圖示鈕（不遮王血條），
    段位狀態保留、離開首領房恢復切換前段位。遊戲不暫停（照現行小地圖行為），大地圖點本身即切段縮小。 */
@@ -2852,6 +2833,7 @@ function drawMiniMap(force) {
   }
   if (S.map.chest && !S.map.chest.opened && seen(S.map.chest.x, S.map.chest.y))
     dot(S.map.chest.x, S.map.chest.y, "#ffd76a", 5);
+  for (const _dc376 of (S.map.props || [])) if (_dc376.kind === "dualChest376" && !_dc376.opened && seen(_dc376.x, _dc376.y)) dot(_dc376.x, _dc376.y, "#ffd76a", 5); /* 3-7-6 雙箱小地圖 */
   if (S.map.bossDoor && seen(S.map.bossDoor.x, S.map.bossDoor.y))
     dot(S.map.bossDoor.x, S.map.bossDoor.y, "#ff3b30", 7);
   {
@@ -2995,7 +2977,7 @@ function initUi() {
     if (e.key.toLowerCase() === "j" && !S.paused && !S.player.dead)
       tryAttack(true);
     if ((e.code === "KeyY" || e.key.toLowerCase() === "y") && !S.paused && !S.player.dead)
-      trySonic(true); /* 10-4-6：劍技一 K 改 Y（KeyY/y/Y），冷卻/防連發沿用 trySonic */
+      trySonic(true); /* 10-4-6：戰技一 K 改 Y（KeyY/y/Y），冷卻/防連發沿用 trySonic */
     if (e.key.toLowerCase() === "e" && !S.paused && !S.player.dead && !e.repeat) {
       /* 10-4-6 B1：移除無互動目標 fallback 放 R；加 260ms 防連發鎖，長按不連發 */
       const _nowE1046 = Date.now();
@@ -3695,7 +3677,7 @@ function resolveDialoguePortrait(speaker, title, bodyHtml) {
   const text = String(title || "") + " " + String(bodyHtml || "").replace(/<[^>]*>/g, " ");
   const boss = text.match(/第\s*(20|1[0-9]|[1-9])\s*層領主|領主房|BOSS/i);
   /* 3-6-7 別名 fallback 改「最早出現位置」優先(同位置取較長別名):
-     舊版依別名表順序掃全內文,艾比羈絆台詞提到波琳即整段變波琳(董事長截圖根因) */
+     舊版依別名表順序掃全內文,艾比羈絆台詞提到波琳即整段變波琳(專案定案截圖根因) */
   let _best367 = null;
   for (const pair of DIALOGUE_PORTRAIT_ALIASES) {
     const _idx367 = text.indexOf(pair[0]);
@@ -3767,7 +3749,7 @@ function charPortrait105(charId, displayName) {
   return base;
 }
 function heroPortrait() {
-  return charPortrait105(S.player.leaderId, (S.player.playerName || "無名轉生者") + "・" + leader().name);
+  return charPortrait105(S.player.leaderId, (S.player.playerName || "無名先鋒者") + "・" + leader().name);
 }
 function partnerPortrait105() {
   const id = S.player.partnerId;
@@ -4104,7 +4086,7 @@ function openNpcHub(kind, opts) {
     hasQuest: !!opts.hasQuest,
     shopLabel: opts.shopLabel || "\uD83C\uDFEA 開啟商店",
     shopWindow: !!opts.shopWindow,
-    greeting: opts.greeting || (NPC_HEAD_LINES[kind] || "歡迎，轉生者。"),
+    greeting: opts.greeting || (NPC_HEAD_LINES[kind] || "歡迎，先鋒者。"),
     onQuest: opts.onQuest,
     onShop: opts.onShop,
     hasStory: !!opts.hasStory,

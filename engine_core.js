@@ -152,7 +152,7 @@ var ctx = canvas.getContext("2d");
    旗標：offscreenBgCache=底圖層（地磚底圖+邊緣填色，不含動畫 detail/河道/地標 Y-sort）離屏快取，
    相機以 128px 量化＋256px 邊距 blit，移動時不逐幀重建；disableSoftShadowInDraw=shadowBlur 強制 0
    ＋跳過櫻花雨/天氣粒子/迷宮照明重型疊層（霧效保留）。預設值見 flags，DV 以 setPerfFlag107 切換同口徑 A/B。 */
-/* ===== 10-6 主角團圖開關（董事長指令）／10-6-1 預設改程式繪圖 =====
+/* ===== 10-6 主角團圖開關（專案定案指令）／10-6-1 預設改程式繪圖 =====
    開啟=既有主角團半身圖＋小圖（bust/sprite 圖檔）；關閉（10-6-1 預設）=程式繪製
    （DOM 程序 SVG／canvas 既有 CHAR_STYLE 幾何 fallback），不顯示主角團圖檔。
    10-6-1 遷移：偏好改用新 key bbh_hero_art_1061（舊 bbh_hero_art_106 不讀不刪、
@@ -537,7 +537,7 @@ function migrateSave(player, meta) {
   }
   player.contractFlags = player.contractFlags ?? {}; if (!Object.keys(player.contractFlags).length) report.defaulted.push("contractFlags");
   player.floorTrial = player.floorTrial ?? {}; if (!Object.keys(player.floorTrial).length) report.defaulted.push("floorTrial");
-  player.name = player.name ?? player.playerName ?? "轉生者"; if (!player.name) player.name = "轉生者";
+  player.name = player.name ?? player.playerName ?? "先鋒者"; if (!player.name) player.name = "先鋒者";
   if (!player.onboarding || typeof player.onboarding !== "object") { player.onboarding = { step: "DONE", introChoice: null }; report.defaulted.push("onboarding"); }
   player.onboarding.step = player.onboarding.step ?? "DONE";
   player.onboarding.introChoice = player.onboarding.introChoice ?? null;
@@ -601,7 +601,7 @@ function migrateSave(player, meta) {
     if (!_al368 || typeof _al368 !== "object" || Array.isArray(_al368)) { _al368 = player.album = { unlockedIds: [], unlockDates: {}, selectedCoverId: null }; report.defaulted.push("album"); }
     if (!Array.isArray(_al368.unlockedIds)) _al368.unlockedIds = [];
     if (!_al368.unlockDates || typeof _al368.unlockDates !== "object" || Array.isArray(_al368.unlockDates)) _al368.unlockDates = {};
-    const _valid368 = new Set(["side_newyear_group_2027", "album_prayer_duo_2027"]); /* 3-6-9 相簿只留2張,舊stage/char過濾不報錯 */
+    const _valid368 = new Set(["side_newyear_group_2027", "album_prayer_duo_2027", "dudu_finale_album_650315", "heidao_3_7_8_maze_finale_648dbe"]); /* 3-7-8 相簿4張,舊stage/char過濾不報錯 */
     _al368.unlockedIds = [...new Set(_al368.unlockedIds.filter((id)=>_valid368.has(id)))];
     for (const _k368 of Object.keys(_al368.unlockDates))
       if (!_valid368.has(_k368) || typeof _al368.unlockDates[_k368] !== "string") delete _al368.unlockDates[_k368];
@@ -609,6 +609,8 @@ function migrateSave(player, meta) {
     const _grant368 = (id)=>{ if (!_al368.unlockedIds.includes(id)) { _al368.unlockedIds.push(id); if (!_al368.unlockDates[id]) _al368.unlockDates[id]=_today368; } };
     if (player.newYearQuest && player.newYearQuest.unlocked) _grant368("side_newyear_group_2027"); /* 3-6-9 只補2張 */
     if (player.prayerQuestStep >= 4) _grant368("album_prayer_duo_2027");
+    if ((player.bossCleared && player.bossCleared[8]) || (player.storyFlags && player.storyFlags.f8_apple_dudu_bound)) _grant368("dudu_finale_album_650315"); /* 3-7-7 舊存檔已過F8靜默補 */
+    if (player.storyFlags && player.storyFlags.f3_blackcat_echo_seen) _grant368("heidao_3_7_8_maze_finale_648dbe"); /* 3-7-8 舊存檔已清場靜默補 */
     if (!_al368.unlockedIds.includes(_al368.selectedCoverId)) _al368.selectedCoverId = _al368.unlockedIds[0] || null;
   }
   try { if (typeof localStorage !== "undefined" && meta && meta.raw) localStorage.setItem("bbh_save_backup_pre31", meta.raw); } catch(e) {}
@@ -618,7 +620,7 @@ function migrateSave(player, meta) {
 function buildSaveData() {
   try { syncCharState(); } catch (e) {}
   try { achEnsure(); } catch (e) {}
-  return { level: clamp(Math.floor(+S.player.level) || 1, 1, 999), exp: S.player.exp, col: S.player.col, kills: S.player.kills, floor: S.player.floor, unlocked: S.player.unlocked, equip: S.player.equip, bag: S.player.bag, lost: S.player.lost, cleared: S.player.cleared, hp: Math.ceil(S.player.hp), scene: S.player.scene, poison: S.player.poison || 0, hot: S.player.hot || 0, chestOpened: S.player.chestOpened || {}, bossCleared: S.player.bossCleared || {}, mazeSeeds: S.player.mazeSeeds || {}, stats: S.player.stats, freePoints: S.player.freePoints || 0, upgrades: S.player.upgrades || {}, permHp: S.player.permHp || 0, unlockedChars: S.player.unlockedChars || ["NOVICE"], deadChars: S.player.deadChars || [], leaderId: S.player.leaderId || "NOVICE", partnerId: S.player.partnerId || null, partnerHp: S.partner ? Math.ceil(S.partner.hp) : S.player._partnerHp != null ? S.player._partnerHp : null, partnerDown: S.partner ? !!S.partner.down : !!S.player._partnerDown, switchCd: S.player.switchCd || 0, ultCd: S.player.ultCd || 0, playerName: S.player.playerName || "無名轉生者", capeColor: S.player.capeColor || "deepBlue", hasSeenIntro: !!S.player.hasSeenIntro, hasSeenFieldGuide: !!S.player.hasSeenFieldGuide, dualBlades: !!S.player.dualBlades, npcInfoIntel: S.player.npcInfoIntel || {}, npcInfoQuests: S.player.npcInfoQuests || {}, npcInfoUnlockedFloors: S.player.npcInfoUnlockedFloors || [], npcInfoUnlocked: !!S.player.npcInfoUnlocked, charStates: S.player.charStates || {}, title: S.player.title || null, hasSeenGuide: !!S.player.hasSeenGuide, tutorialQ0: S.player.tutorialQ0 || null, rapierMet: !!S.player.rapierMet, mainQuests: S.player.mainQuests || {}, bondStories: S.player.bondStories || {}, sideQuests: S.player.sideQuests || {}, storyReadFlags: S.player.storyReadFlags || {}, storyFlags: S.player.storyFlags || {}, endingSeen: !!S.player.endingSeen, starburst16: !!S.player.starburst16, blackBladePlus20: !!S.player.blackBladePlus20, teamUnlocked: !!S.player.teamUnlocked, medalPity: S.player.medalPity || {}, storyLines: S.player.storyLines || {}, miracleBattleUsed: S.player.miracleBattleUsed || 0, floorDeaths: S.player.floorDeaths || {}, achievements: S.player.achievements || {}, titles: S.player.titles || [], achStats: S.player.achStats || {}, bossMaxHit: S.player.bossMaxHit || {}, _earlySupportGranted: !!S.player._earlySupportGranted, groundDrops: S.groundDrops.filter((d) => rarityOf(d.itemId) === "gold"), duduGift220: S.player.duduGift220 || null, guild: S.player.guild || { name:"緋紅誓約", palette:"crimson_white" }, contractFlags: S.player.contractFlags || {}, floorTrial: S.player.floorTrial || {}, version31: "3-1", name: S.player.name || S.player.playerName || "轉生者", onboarding: S.player.onboarding || { step: "DONE", introChoice: null }, version33: "3-3", newYearQuest: S.player.newYearQuest || { stage: 0, seed: null, card: false, unlocked: false, equipped: false, spots: {}, lastFortuneDate: null, lastFortune: null }, eventNewYear: (() => { const _q36 = S.player.newYearQuest || {}; const _st36 = Math.max(0, Math.min(6, Math.floor(+_q36.stage) || 0)); const _un36 = !!_q36.unlocked || _st36 >= 6; return { hasInvitationCard: !!_q36.card || _st36 > 0, cardPrice: 2027, currentStage: _un36 ? 6 : _st36, completedStages: _un36 ? [1,2,3,4,5] : Array.from({ length: Math.max(0, Math.min(5, _st36 - 1)) }, (_, i) => i + 1), stagePositions: _q36.spots || {}, outfitUnlocked: _un36, equippedOutfit: _q36.equipped && _un36 ? "new_year" : "default", lastFortuneDate: typeof _q36.lastFortuneDate === "string" ? _q36.lastFortuneDate : null }; })(), album: S.player.album || { unlockedIds: [], unlockDates: {}, selectedCoverId: null }, prayerQuestStep: S.player.prayerQuestStep || 0, prayerWish: S.player.prayerWish || null, shioriPhotoReady: !!S.player.shioriPhotoReady, quest_prayer_photo_2027: { id: "quest_prayer_photo_2027", step: S.player.prayerQuestStep || 0, wish: S.player.prayerWish || null, shioriPhotoReady: !!S.player.shioriPhotoReady, done: (S.player.prayerQuestStep || 0) >= 4 } }; /* 3-5/3-6 新年任務+eventNewYear;3-6-8 相簿/祈願支線 */ /* 3-3 開場狀態 */ /* 2-20 嘟嘟贈禮日期/次數 */
+  return { level: clamp(Math.floor(+S.player.level) || 1, 1, 999), exp: S.player.exp, col: S.player.col, kills: S.player.kills, floor: S.player.floor, unlocked: S.player.unlocked, equip: S.player.equip, bag: S.player.bag, lost: S.player.lost, cleared: S.player.cleared, hp: Math.ceil(S.player.hp), scene: S.player.scene, poison: S.player.poison || 0, hot: S.player.hot || 0, chestOpened: S.player.chestOpened || {}, chestOpenedDual: S.player.chestOpenedDual || {}, /* 3-7-6 雙箱獨立旗標持久 */ bossCleared: S.player.bossCleared || {}, mazeSeeds: S.player.mazeSeeds || {}, stats: S.player.stats, freePoints: S.player.freePoints || 0, upgrades: S.player.upgrades || {}, permHp: S.player.permHp || 0, unlockedChars: S.player.unlockedChars || ["NOVICE"], deadChars: S.player.deadChars || [], leaderId: S.player.leaderId || "NOVICE", partnerId: S.player.partnerId || null, partnerHp: S.partner ? Math.ceil(S.partner.hp) : S.player._partnerHp != null ? S.player._partnerHp : null, partnerDown: S.partner ? !!S.partner.down : !!S.player._partnerDown, switchCd: S.player.switchCd || 0, ultCd: S.player.ultCd || 0, playerName: S.player.playerName || "無名先鋒者", capeColor: S.player.capeColor || "deepBlue", hasSeenIntro: !!S.player.hasSeenIntro, hasSeenFieldGuide: !!S.player.hasSeenFieldGuide, dualBlades: !!S.player.dualBlades, npcInfoIntel: S.player.npcInfoIntel || {}, npcInfoQuests: S.player.npcInfoQuests || {}, npcInfoUnlockedFloors: S.player.npcInfoUnlockedFloors || [], npcInfoUnlocked: !!S.player.npcInfoUnlocked, charStates: S.player.charStates || {}, title: S.player.title || null, hasSeenGuide: !!S.player.hasSeenGuide, tutorialQ0: S.player.tutorialQ0 || null, rapierMet: !!S.player.rapierMet, mainQuests: S.player.mainQuests || {}, bondStories: S.player.bondStories || {}, sideQuests: S.player.sideQuests || {}, storyReadFlags: S.player.storyReadFlags || {}, storyFlags: S.player.storyFlags || {}, endingSeen: !!S.player.endingSeen, starburst16: !!S.player.starburst16, blackBladePlus20: !!S.player.blackBladePlus20, teamUnlocked: !!S.player.teamUnlocked, medalPity: S.player.medalPity || {}, storyLines: S.player.storyLines || {}, miracleBattleUsed: S.player.miracleBattleUsed || 0, floorDeaths: S.player.floorDeaths || {}, achievements: S.player.achievements || {}, titles: S.player.titles || [], achStats: S.player.achStats || {}, bossMaxHit: S.player.bossMaxHit || {}, _earlySupportGranted: !!S.player._earlySupportGranted, groundDrops: S.groundDrops.filter((d) => rarityOf(d.itemId) === "gold"), duduGift220: S.player.duduGift220 || null, guild: S.player.guild || { name:"緋紅誓約", palette:"crimson_white" }, contractFlags: S.player.contractFlags || {}, floorTrial: S.player.floorTrial || {}, version31: "3-1", name: S.player.name || S.player.playerName || "先鋒者", onboarding: S.player.onboarding || { step: "DONE", introChoice: null }, version33: "3-3", newYearQuest: S.player.newYearQuest || { stage: 0, seed: null, card: false, unlocked: false, equipped: false, spots: {}, lastFortuneDate: null, lastFortune: null }, eventNewYear: (() => { const _q36 = S.player.newYearQuest || {}; const _st36 = Math.max(0, Math.min(6, Math.floor(+_q36.stage) || 0)); const _un36 = !!_q36.unlocked || _st36 >= 6; return { hasInvitationCard: !!_q36.card || _st36 > 0, cardPrice: 2027, currentStage: _un36 ? 6 : _st36, completedStages: _un36 ? [1,2,3,4,5] : Array.from({ length: Math.max(0, Math.min(5, _st36 - 1)) }, (_, i) => i + 1), stagePositions: _q36.spots || {}, outfitUnlocked: _un36, equippedOutfit: _q36.equipped && _un36 ? "new_year" : "default", lastFortuneDate: typeof _q36.lastFortuneDate === "string" ? _q36.lastFortuneDate : null }; })(), album: S.player.album || { unlockedIds: [], unlockDates: {}, selectedCoverId: null }, prayerQuestStep: S.player.prayerQuestStep || 0, prayerWish: S.player.prayerWish || null, shioriPhotoReady: !!S.player.shioriPhotoReady, quest_prayer_photo_2027: { id: "quest_prayer_photo_2027", step: S.player.prayerQuestStep || 0, wish: S.player.prayerWish || null, shioriPhotoReady: !!S.player.shioriPhotoReady, done: (S.player.prayerQuestStep || 0) >= 4 } }; /* 3-5/3-6 新年任務+eventNewYear;3-6-8 相簿/祈願支線 */ /* 3-3 開場狀態 */ /* 2-20 嘟嘟贈禮日期/次數 */
 }
 function _saveEnvelopeMeta(raw) {
   try {
@@ -731,7 +733,7 @@ function parseSaveBackup(text) {
   }
   if (!player || !Object.keys(player).length) return { ok: false, error: "player 資料為空" };
   return { ok: true, player: player, meta: meta, summary: {
-    playerName: sanitizeSaveText(player.playerName, 12) || "無名轉生者",
+    playerName: sanitizeSaveText(player.playerName, 12) || "無名先鋒者",
     level: clamp(Math.floor(+player.level) || 1, 1, 999),
     floor: clamp(Math.floor(+player.floor) || 1, 1, 20),
     achievements: player.achievements && typeof player.achievements === "object" ? Object.values(player.achievements).filter((r) => r && r.unlockedAt).length : 0
@@ -804,7 +806,7 @@ function load(manual) {
       const _known = new Set(Object.keys(newPlayer()));
       Object.assign(S.player, s.player);
       for (const k in S.player)
-        if (!_known.has(k) && !["groundDrops", "chestOpened", "bossCleared", "mazeSeeds", "partnerHp", "partnerDown", "_partnerHp", "_partnerDown", "_lastBossHit", "bondStories", "sideQuests", "endingSeen", "starburst16", "blackBladePlus20", "guild", "contractFlags", "floorTrial", "version31", "duduGift220"].includes(k))
+        if (!_known.has(k) && !["groundDrops", "chestOpened", "chestOpenedDual", "bossCleared", "mazeSeeds", "partnerHp", "partnerDown", "_partnerHp", "_partnerDown", "_lastBossHit", "bondStories", "sideQuests", "endingSeen", "starburst16", "blackBladePlus20", "guild", "contractFlags", "floorTrial", "version31", "duduGift220"].includes(k))
           delete S.player[k];
       S.player.state = "idle";
       S.player.stun = 0;
@@ -840,7 +842,7 @@ function load(manual) {
       }
       S.player.exp = clamp(Math.floor(+S.player.exp) || 0, 0, 1e7);
       S.player.kills = clamp(Math.floor(+S.player.kills) || 0, 0, 1e9);
-      for (const f of ["mazeSeeds", "chestOpened", "bossCleared"]) {
+      for (const f of ["mazeSeeds", "chestOpened", "chestOpenedDual", "bossCleared"]) {
         S.player[f] = S.player[f] && typeof S.player[f] === "object" && !Array.isArray(S.player[f]) ? S.player[f] : {};
         for (const k in S.player[f])
           if (!["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"].includes(k))
@@ -969,11 +971,11 @@ function load(manual) {
         S.player.poison = 0;
       } else
         S.player.hp = clamp(+S.player.hp, 1, maxHp());
-      S.player.playerName = sanitizeSaveText(S.player.playerName, 12) || "無名轉生者";
+      S.player.playerName = sanitizeSaveText(S.player.playerName, 12) || "無名先鋒者";
       if (!CAPE_COLORS[S.player.capeColor])
         S.player.capeColor = "deepBlue";
       S.player.hasSeenIntro = !!S.player.hasSeenIntro;
-      S.player.name = sanitizeSaveText(S.player.name, 12) || S.player.playerName || "轉生者";
+      S.player.name = sanitizeSaveText(S.player.name, 12) || S.player.playerName || "先鋒者";
       if (!S.player.onboarding || typeof S.player.onboarding !== "object") S.player.onboarding = { step: "DONE", introChoice: null };
       if (!["INTRO_BEACH","DONE"].includes(S.player.onboarding.step)) S.player.onboarding.step = "DONE";
       if (!["SKIP","MAIN_STORY",null].includes(S.player.onboarding.introChoice)) S.player.onboarding.introChoice = null;
@@ -1290,7 +1292,7 @@ var SpriteAssets = {
   cfgs: {}, /* 3-6-1 NPC佔位修：記住每張圖 cfg，error/timeout 後 getter 可自動重試換圖 */
   attempts: {},
   lastTry: {},
-  /* 3-6-1 NPC佔位修（董事長桌機截圖：主城 NPC 粉/藍幾何人形）根因：舊 entries 順序
+  /* 3-6-1 NPC佔位修（專案定案桌機截圖：主城 NPC 粉/藍幾何人形）根因：舊 entries 順序
      CHARS→BOSSES(20張約4.4MB)→NPCS→BUSTS→MOBS→anim(約250張)→PROPS(嘟嘟墊底)，
      loadAll 一次全射 407 張約25MB、無優先級；慢網/冷快取時已有存檔快速進城，
      NPC 圖還排在佇列後段未 ready，drawNpcProp 只能畫幾何模板（squad 粉 #E040FB、
@@ -3000,7 +3002,8 @@ var NPC_TEMPLATE_1046 = {
   sideBento: { body: "#a84a5e", trim: "#fff2d8", skin: "#f0c098", hat: "scarf", acc: "tray", label: "便當攤" },
   sideLiberation: { body: "#e8e2d2", trim: "#c9a227", skin: "#e8b88a", hat: "none", acc: "book", label: "紀念碑管理人" },
   sideHerbalist: { body: "#5e8a4a", trim: "#fff2d8", skin: "#f0c8a8", hat: "hood", acc: "basket", label: "森本芽衣" }, /* 10-5：森本芽衣模板fallback（sprite優先，載入失敗不走通用小劍模板） */
-  questPaladin: { body: "#fff2f7", trim: "#d88ab0", skin: "#f0c8a8", hat: "none", acc: "none", label: "星璃" }
+  questPaladin: { body: "#fff2f7", trim: "#d88ab0", skin: "#f0c8a8", hat: "none", acc: "none", label: "星璃" },
+  blackcat376: { body: "#23202e", trim: "#c9a227", skin: "#e8c39a", hat: "catear", acc: "bell", label: "鈴鐺旅人・夜影" } /* 3-7-6 黑貓團短劇NPC專屬模板(黑衣貓耳+鈴鐺),非幾何佔位 */
 };
 function drawNpcTemplate1046(p, cx, cy) { /* A1：人形模板（影/腿/袍甲/頭臉/帽飾/專屬配件），依 kind 配色 */
   const cfg = NPC_TEMPLATE_1046[p.kind] || { body: p.color && /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : "#3d7bd6", trim: "#ffd76a", skin: "#eec39a", hat: "hood", acc: "sword" };
@@ -5360,7 +5363,7 @@ function draw() {
         drawExitStairs(p);
       } else if (p.kind === "exit") {
         drawExitPortal(p);
-      } else if (p.kind === "chestRoom220") {
+      } else if (p.kind === "chestRoom220" || p.kind === "dualChest376") {
         drawTreasureChest({ x: p.x, y: p.y, opened: p.opened });
       } else if (p.kind === "chestRoomExit220") {
         drawExitStairs({ x: p.x, y: p.y, label: p.label });
@@ -5463,7 +5466,7 @@ function draw() {
     } });
   if (S.partner)
     drawables.push({ seg: "entities", d: S.partner.x + S.partner.y, fn: () => drawEntity(S.partner, S.partner.down ? "#888" : CHARACTER_ROSTER[S.partner.id].color, 15, CHARACTER_ROSTER[S.partner.id].name + (S.partner.down ? "（力竭）" : " 搭檔"), false) });
-  drawables.push({ seg: "entities", d: S.player.x + S.player.y, fn: () => drawEntity(S.player, S.player.dead ? "#7bc4ff" : "#2e2e3e", 16, "Lv" + S.player.level + " " + (S.player.name || S.player.playerName || "轉生者") /* 3-4 頭頂同步玩家名稱 */, true) });
+  drawables.push({ seg: "entities", d: S.player.x + S.player.y, fn: () => drawEntity(S.player, S.player.dead ? "#7bc4ff" : "#2e2e3e", 16, "Lv" + S.player.level + " " + (S.player.name || S.player.playerName || "先鋒者") /* 3-4 頭頂同步玩家名稱 */, true) });
   for (const tr of S.sprintTrail) {
     const s = worldToScreen(tr.x, tr.y);
     ctx.save();
@@ -5485,7 +5488,7 @@ function draw() {
     ctx.font = "bold 15px sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("WASD 移動　F 閃避", wx, wy);
-    ctx.fillText("Space 普攻　Y / R 劍技", wx, wy + 22);
+    ctx.fillText("Space 普攻　Y / R 戰技", wx, wy + 22);
     ctx.restore();
     ctx.textAlign = "left";
   }
@@ -5515,7 +5518,7 @@ function draw() {
     if (_im32) { const _gr362 = rectFor363(_im32, 28, 56, _c32.x, _c32.y, false); /* 3-6-11 同統一框 */
       _dTop363 = _gr362.contentTop; } /* 3-6-10 嘟嘟殘影清除:移除最上層 alpha.32 idle 疊圖(與走/滾幀+bob+翻面不一致造成殘影),只留脈動圈+名牌置頂 */
     S._duduGhost3610 = false;
-    const _dl362 = drawLabel("嘟嘟（點我）", _c32.x, _dTop363 - 12, "#ffd8ec", 12); /* 3-6-3 名牌貼實際內容頭頂 */
+    const _dl362 = drawLabel(_d32.stage375 === "relic" ? "流浪貓（點我）" : "嘟嘟（點我）", _c32.x, _dTop363 - 12, "#ffd8ec", 12); /* 3-6-3 名牌貼實際內容頭頂 */
     if (_dl362) recordHeight362("dudu", { labelBottom: _dl362.bottom,
       labelGap: _dTop363 - _dl362.bottom }); /* 離屏略過時不覆寫舊量測 */
     ctx.restore();
@@ -6033,7 +6036,7 @@ function peekSave() {
     if (!s || s.v !== 2 || !s.player || checksum(JSON.stringify(s.player)) !== s.ck)
       return null;
     if (s.crc != null && typeof s.crc !== "string") return null; /* STEP8 舊salt: ck通過即接受 */
-    return { floor: clamp(Math.floor(+s.player.floor) || 1, 1, 20), level: clamp(Math.floor(+s.player.level) || 1, 1, 999), playerName: sanitizeSaveText(s.player.playerName, 12) || "無名轉生者" };
+    return { floor: clamp(Math.floor(+s.player.floor) || 1, 1, 20), level: clamp(Math.floor(+s.player.level) || 1, 1, 999), playerName: sanitizeSaveText(s.player.playerName, 12) || "無名先鋒者" };
   } catch (e) {
     return null;
   }
