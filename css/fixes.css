@@ -662,7 +662,7 @@ body.dlgTouchHide1051 #joySide1010{display:none!important}
 /* ===== 10-5-11 手機 HUD 菱形收斂與殘留清理（權威層，載入最後，僅 ≤560px 直立）=====
    菱形群收斂右下 1/4 象限：容器 190×270（10-5-10 為 212×330），
    輔助菱形 52px＝0.67 倍普攻 78px，緊湊斜向交錯（垂直間距 68→54），
-   最上層 換位 中心 cy 約 650、bbox 頂約 613，不往上拉到中段建築/畫面中央。
+   最上層 換位中心 cy 約 650、bbox 頂約 613，不往上拉到中段建築/畫面中央。
    普攻錨右下避 safe-area-inset-bottom 與底部系統列，完整露出。
    內外層反向回正承 10-5-9/10。左下搖桿底層殘留清理＋藥水/解毒單行徽章。 */
 @media(max-width:560px) and (orientation:portrait){
@@ -707,7 +707,7 @@ body.dlgTouchHide1051 #joySide1010{display:none!important}
  #combat button[data-act=skill2]{width:52px!important;height:52px!important;right:132px!important;bottom:47px!important;left:auto!important;top:auto!important}
  #combat button[data-act=ult]{width:52px!important;height:52px!important;right:95px!important;bottom:84px!important;left:auto!important;top:auto!important}
  #combat button[data-act=switch]{width:52px!important;height:52px!important;right:58px!important;bottom:121px!important;left:auto!important;top:auto!important}
- /* 情境 E：換位 右側、普攻上方留白，僅近距浮現，與五顆/itemBar 不重疊 */
+ /* 情境 E：換位右側、普攻上方留白，僅近距浮現，與五顆/itemBar 不重疊 */
  #combat button[data-act=interact]{width:46px!important;height:46px!important;right:18px!important;bottom:159px!important;left:auto!important;top:auto!important}
 }
 

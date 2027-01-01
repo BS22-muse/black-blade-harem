@@ -68,7 +68,7 @@
 /* 補丁十：疾跑常駐防遺失（全角色/全樓層，UI重繪不得隱藏） */
 #combat button[data-act=sprint]{display:block!important;visibility:visible!important;opacity:1!important}
 
-/* 補丁九：疾跑弧形輪盤＋頻道過濾 換位 Box */
+/* 補丁九：疾跑弧形輪盤＋頻道過濾 換位Box */
 #combat{right:20px!important;bottom:20px!important;width:250px;height:360px;pointer-events:none}
 
 #combat button{pointer-events:auto}
