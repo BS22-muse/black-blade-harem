@@ -1020,7 +1020,8 @@ VERSION_INFO.changelog.unshift({ build: "3-6-9", note: "七女新年圖定版連
 VERSION_INFO.changelog.unshift({ build: "3-6-10", note: "進村塔主/黑咲玲奈黑化半身＋情報小圖修正＋主城右上黑影清除＋鳥居幾何圖移除＋更新日誌溢出修＋拍照先秀大圖＋紀念方框移除＋嘟嘟殘影清除＋主線標樓層/白鳥回報/主線順序鎖" });
 VERSION_INFO.changelog.unshift({ build: "3-6-11", note: "祈願少女換新圖＋開場只寫塔主/進主城紅白黑咲玲奈＋情報NPC夜月薰＋嘟嘟跑步幀與尺寸統一＋新年套裝地圖小圖同步" });
 VERSION_INFO.changelog.unshift({ build: "3-6-12", note: "版本更新日誌移入選單內系統→版本資訊，選單外不再顯示版號行" });
-VERSION_INFO.label = "3-6-12";
+VERSION_INFO.changelog.unshift({ build: "3-6-13", note: "原造型男主站立圖修復＋新年套裝站立改跑步造型（男主/搭檔）＋新年/原始攻擊圖分開不串圖＋第六層野外地圖外補圖清除並掃描全層" });
+VERSION_INFO.label = "3-6-13";
 var EQUIP_SLOTS = ["WEAPON", "OFFHAND", "HELM", "ARMOR", "GLOVES", "BOOTS"];
 var EQUIP_SLOT_NAMES = { WEAPON: "主武器", OFFHAND: "副手/盾牌", HELM: "頭盔", ARMOR: "胸甲", GLOVES: "護手/手套", BOOTS: "靴子/護腿" };
 var RARITY_TIERS = { white: { name: "普通", color: "#e8ecf8", maxUpgrade: 5, matId: "BOAR_TUSK", matCount: 2 }, blue: { name: "精良", color: "#4da3ff", maxUpgrade: 8, matId: "ORE_STEEL", matCount: 2 }, purple: { name: "稀有", color: "#b26bff", maxUpgrade: 12, matId: "ORE_MITHRIL", matCount: 2 }, gold: { name: "傳說", color: "#ffd76a", maxUpgrade: 15, matId: "MAT_LEGEND_CORE", matCount: 1 } };

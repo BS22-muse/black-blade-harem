@@ -1190,7 +1190,7 @@ function nySheetFrame36(sheetName, frameIdx) { /* 3-6 sheet 單格192x256切幀�
   if (!_nySheetCache36[key]) {
     const c = document.createElement("canvas"); c.width = 192; c.height = 256;
     c.getContext("2d").drawImage(img, frameIdx * 192, 0, 192, 256, 0, 0, 192, 256);
-    c._nyAspect36 = 192 / 256;
+    c._nyAspect36 = 192 / 256; c._tag3613 = sheetName + ":" + frameIdx; /* 3-6-13 DV來源標記 */
     _nySheetCache36[key] = c;
   }
   return _nySheetCache36[key];
@@ -1243,24 +1243,30 @@ function anim31Track(e) {
   e._a31.x=e.x; e._a31.y=e.y;
   return e._a31;
 }
+function nyApplicable3613(base) { return nyEquipped36() && (base === "captain" || NY_HERO36.includes(base)); } /* 3-6-13 星璃(seiri)無新年圖維持原圖 */
 function anim31HeroImg(e,id,isPlayer) {
   const base=ANIM31_HERO[charSpriteKey(id)]||ANIM31_HERO[id]; if(!base) return null;
   const tr=anim31Track(e);
   const atk = !(e.down) && (isPlayer ? (S.player.swing>0||S.player.state==="sonicDash"||S.player.state==="sonicWindup") : (e.swing>0||e.atkCd>0.25));
-  /* 3-6 穿新年套裝：隊長/搭檔女主跑/攻改播 ny sheet 三幀，待機用 ny_full_sm；未載入 fallback 既有幀不破圖 */
-  if (nyEquipped36() && base === "captain") { /* 3-6-8 男主穿新年套裝:跑/攻播 ny_hero 三幀、待機小全身;未載入 fallback 既有幀 */
-    if (atk) { const _fr368 = nySheetFrame36("ny_attack_hero_sheet", Math.floor(S.time*10)%3); if (_fr368) return _fr368; }
-    else if (tr.moving) { const _fr368 = nySheetFrame36("ny_run_hero_sheet", [0,1,2,1][Math.floor(S.time*4)%4]); if (_fr368) return _fr368; }
-    else { const _idle368 = anim31Img("ny_hero_full_sm"); if (_idle368) { _idle368._nyAspect36 = 384/576; return _idle368; } }
+  e._mode3613 = atk ? "atk" : tr.moving ? "run" : "idle";
+  /* 3-6-13 套裝分流(根治串圖/站立消失):
+     (1)新年站立改用跑步 sheet 中幀(frame1,最直立)——與跑步同造型(Q版紅和服),
+        不再用 384x576 高挑小全身(ny_hero_full_sm/ny_full_sm_*),男主+七女搭檔一致。
+     (2)絕不跨套裝 fallback:舊碼新年幀未載入時 fallthrough 到原套裝 atk/run/idle,
+        原套裝 atk/run 未載入(tier2晚載)時回 null 靠外層補圖,兩邊造型互相污染/站立圖像消失。
+        新碼:新年攻幀未到先用新年跑幀、原攻/跑幀未到先用原站立圖(char),永遠同套裝。
+     (3)原站立明示回 char 圖(不再回 null),男主 char_captain 站立必有來源。 */
+  if (nyApplicable3613(base)) {
+    const _sh3613 = base === "captain" ? "hero" : base;
+    if (atk) return nySheetFrame36("ny_attack_"+_sh3613+"_sheet", Math.floor(S.time*10)%3)
+      || nySheetFrame36("ny_run_"+_sh3613+"_sheet", 1);
+    if (tr.moving) return nySheetFrame36("ny_run_"+_sh3613+"_sheet", [0,1,2,1][Math.floor(S.time*4)%4]);
+    return nySheetFrame36("ny_run_"+_sh3613+"_sheet", 1); /* 站立=跑步造型中幀 */
   }
-  if (nyEquipped36() && NY_HERO36.includes(base)) {
-    if (atk) { const _fr36 = nySheetFrame36("ny_attack_"+base+"_sheet", Math.floor(S.time*10)%3); if (_fr36) return _fr36; }
-    else if (tr.moving) { const _fr36 = nySheetFrame36("ny_run_"+base+"_sheet", [0,1,2,1][Math.floor(S.time*4)%4]); if (_fr36) return _fr36; }
-    else { const _idle36 = anim31Img("ny_full_sm_"+base); if (_idle36) { _idle36._nyAspect36 = 384/576; return _idle36; } }
-  }
-  if (atk) { const f=1+Math.floor(S.time*10)%3; return anim31Img(base+"_atk"+f); }
-  if (tr.moving) { const seq=[1,2,3,2]; const f=seq[Math.floor(S.time*4)%4] /* 3-3 主角/搭檔跑幀慢兩倍 8->4fps */; return anim31Img(base+"_run"+f); }
-  return null;
+  const _idle3613 = () => { const _im = SpriteAssets.getChar(id); if (_im) _im._tag3613 = "orig_idle:" + id; return _im; };
+  if (atk) { const f=1+Math.floor(S.time*10)%3, _im=anim31Img(base+"_atk"+f); if (_im) _im._tag3613="orig:"+base+"_atk"+f; return _im || _idle3613(); }
+  if (tr.moving) { const seq=[1,2,3,2], f=seq[Math.floor(S.time*4)%4], _im=anim31Img(base+"_run"+f); if (_im) _im._tag3613="orig:"+base+"_run"+f; return _im || _idle3613(); }
+  return _idle3613();
 }
 function anim31MobImg(e) {
   const tr=anim31Track(e), file=(ASSET_CONFIG.MOBS||{})[e.cfg.id]; if(!file) return null;
@@ -1313,7 +1319,7 @@ var SpriteAssets = {
       tier2.push(["mob:" + k, { src: "./assets/mobs/" + ASSET_CONFIG.MOBS[k] + ".webp", scale: (ASSET_CONFIG.MOB_ART_1068 && ASSET_CONFIG.MOB_ART_1068[k] && ASSET_CONFIG.MOB_ART_1068[k].scale) || 1, offsetY: 0, flipDefault: false }]); /* 10-6-8 怪物scale倍率表 */
     for (const k of Object.keys(ASSET_CONFIG.BOSSES))
       tier2.push(["boss:" + k, ASSET_CONFIG.BOSSES[k]]);
-    for (const e31 of anim31Entries()) (/^anim:ny_(hero_full_sm|full_sm_|run_)/.test(e31[0]) ? tier0 : tier2).push(e31); /* 3-6-11 新年套裝地圖小圖(idle/跑) tier0 先載,切換即換圖;其餘動畫 bulk */
+    for (const e31 of anim31Entries()) (/^anim:(ny_(run|attack)_|captain_(run|atk))/.test(e31[0]) ? tier0 : tier2).push(e31); /* 3-6-13 tier0:新年跑(=站立)/攻 sheet+原男主跑/攻幀先載,切套裝即換圖且原站立/攻擊不晚載;384x576高挑小全身退回bulk(地圖不再用) */
     return { tier0, rest: tier1.concat(tier2) };
   },
   loadAll() {
@@ -1558,12 +1564,18 @@ function drawHero(e, id, r, isPlayer, cx, cy) {
   const down = e.down || isPlayer && S.player.dead;
   const st0 = CHAR_STYLE[id] || CHAR_STYLE.NOVICE;
   const st = down ? { cape: "#4a4a52", body: "#6a6a72", trim: "#9a9aa2", weapon: "#8a8a92", kind: st0.kind } : isPlayer && CAPE_COLORS[S.player.capeColor] ? Object.assign({}, st0, { cape: CAPE_COLORS[S.player.capeColor].hex }) : st0, flash = e.flash > 0;
-  const _scfg = charSpriteConfig(id), _simg = heroArtEnabled106() ? (anim31HeroImg(e,id,isPlayer) || SpriteAssets.getChar(id)) : null; /* 3-1 三幀 */ /* 10-6 關閉走下方 CHAR_STYLE 幾何繪製 */
+  const _scfg = charSpriteConfig(id), _anim3613 = heroArtEnabled106() ? anim31HeroImg(e,id,isPlayer) : null;
+  /* 3-6-13 外層補圖亦不跨套裝:穿新年而新年幀未到時不補原 char 圖(走下方程序繪圖佔位),穿原套裝才補原 char */
+  const _simg = _anim3613 || (heroArtEnabled106() && !nyApplicable3613(ANIM31_HERO[charSpriteKey(id)]||ANIM31_HERO[id]) ? SpriteAssets.getChar(id) : null);
   if (_simg && _scfg) {
     const _down = e.down || isPlayer && S.player.dead, _bob = _down ? 0 : Math.sin(S.time * 9 + (e.x + e.y) * 2) * 1.6;
     /* 3-6-3:contain 統一框(主角48x70/搭檔48x68,跑/攻幀同框)、腳底貼 cy+bob、內容中心對齊 cx */
     const _rect = rectFor363(_simg, isPlayer ? HEIGHT362.player : HEIGHT362.partner, BOX363.adultW, cx, cy - (e.z || 0) * 40 + _bob, spriteFlip(e, _scfg));
-    if (nyEquipped36()) { /* 3-6-11 DV量測:地圖小圖來源(idle=384x576新年小全身/跑=192x256 sheet格) */
+    S._hero3613 = S._hero3613 || {}; /* 3-6-13 DV量測:每幀實際來源(套裝/模式/圖標記/尺寸/內容框) */
+    S._hero3613[isPlayer ? "leader" : "partner"] = { id, equipped: nyEquipped36(), mode: e._mode3613 || null,
+      tag: _simg._tag3613 || null, imgW: _simg.naturalWidth || _simg.width, imgH: _simg.naturalHeight || _simg.height,
+      contentW: _rect.contentW, contentH: _rect.contentH, t: S.time };
+    if (nyEquipped36()) { /* 3-6-11 DV量測:地圖小圖來源(3-6-13 idle/跑/攻皆192x256 sheet格) */
       S._nyMap3611 = S._nyMap3611 || {};
       S._nyMap3611[isPlayer ? "leader" : "partner"] = { id, imgW: _simg.naturalWidth || _simg.width, imgH: _simg.naturalHeight || _simg.height, t: S.time };
       S._flip369 = S._flip369 || {};
@@ -2576,11 +2588,14 @@ function fogActive(scene) {
 }
 var CULL_MARGIN_PX = SCENE_CONFIG.render.cullMarginPx;
 var VIEWPORT_LOCK = { cameraZoom: 1, tileW: CONFIG.TILE_W, tileH: CONFIG.TILE_H };
-function visibleTileBounds(expand3610) { /* 3-6-10 expand:底圖地磚延伸地圖外消除右上/四角黑影(僅 TOWN/FIELD 底圖呼叫) */
+function visibleTileBounds() { /* 3-6-13 清除地圖外補圖:一律夾在地圖範圍內(移除3-6-10 expand延伸圖外——F6野外邊界外重複地磚/齒輪紋即由此而來,掃描證實TOWN/FIELD全層皆有);圖外只留drawEdgeFill同系純色,不再貼磚 */
   const m = CULL_MARGIN_PX, corners = [[-m, -m], [S.W + m, -m], [-m, S.H + m], [S.W + m, S.H + m]].map(([px, py]) => screenToWorld(px - S.W / 2 - S.cam.x, py - S.H / 2 - S.cam.y));
   const xs = corners.map((c) => c.x), ys = corners.map((c) => c.y);
-  if (expand3610) return { x0: Math.floor(Math.min(...xs)) - 1, x1: Math.ceil(Math.max(...xs)) + 1, y0: Math.floor(Math.min(...ys)) - 1, y1: Math.ceil(Math.max(...ys)) + 1 };
   return { x0: Math.max(0, Math.floor(Math.min(...xs)) - 1), x1: Math.min(S.map.w - 1, Math.ceil(Math.max(...xs)) + 1), y0: Math.max(0, Math.floor(Math.min(...ys)) - 1), y1: Math.min(S.map.h - 1, Math.ceil(Math.max(...ys)) + 1) };
+}
+function clipMap3613() { /* 3-6-13 地圖菱形裁切:地磚/河道/邊界岩壁不溢出地圖邊界(呼叫端須先save,繪完restore) */
+  const a = scr(0, 0), b = scr(S.map.w, 0), c = scr(S.map.w, S.map.h), d = scr(0, S.map.h);
+  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.clip();
 }
 function screenPos(x, y) {
   const s = worldToScreen(x, y);
@@ -3266,7 +3281,7 @@ function drawRadialTown1065() {
 function drawFieldTerrain1065() {
   if (!S.player || S.player.floor === 4) return; /* F4 水都維持既有橋面水域 */
   const bp = biomeForFloor1045(S.player.floor);
-  ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.save(); clipMap3613(); ctx.lineCap = "round"; ctx.lineJoin = "round"; /* 3-6-13 河道/橋/邊界岩壁裁切於地圖內,不溢出邊界外 */
   /* 蜿蜒河道＋石岸 */
   const riverPts = (off) => { const pts = []; for (let y = -0.5; y <= 42.5; y += 0.7) pts.push(scr(fieldRiverCenterX1065(y) + off, y)); return pts; };
   const strokePts = (pts, color, w) => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.stroke(); };
@@ -5150,13 +5165,16 @@ function draw() {
     const shx = S.shake > 0 ? (Math.random() - 0.5) * 10 : 0, shy = S.shake > 0 ? (Math.random() - 0.5) * 10 : 0;
     ctx.save();
     ctx.translate(shx, shy);
+    clipMap3613(); /* 3-6-13 地磚裁切於地圖菱形內,邊界外無補圖溢出(圖外為edgeFill純色) */
     {
-      const _expand3610 = S.player.scene === "TOWN" || S.player.scene === "FIELD"; /* 3-6-10 地磚延伸圖外,右上不再黑黑一片 */
-      const _vb = visibleTileBounds(_expand3610);
+      const _vb = visibleTileBounds(); /* 3-6-13 不再expand圖外 */
+      S._mapEdge3613 = { scene: S.player.scene, floor: S.player.floor, mapW: S.map.w, mapH: S.map.h,
+        bounds: _vb, outsideTiles: 0, t: S.time }; /* DV量測:圖外地磚數應為0 */
       for (let y = _vb.y0;y <= _vb.y1; y++)
         for (let x = _vb.x0;x <= _vb.x1; x++) {
           if (!inCullView(x + 0.5, y + 0.5))
             continue;
+          if (x < 0 || y < 0 || x >= S.map.w || y >= S.map.h) { S._mapEdge3613.outsideTiles++; continue; } /* 3-6-13 圖外磚永不繪製 */
           const wall = S.map.walls && S.map.walls[y] && S.map.walls[y][x] === 1;
           if (wall) {
             drawTile(x + 0.5, y + 0.5, S.player.scene === "LABYRINTH" ? floorTheme().wallColor : "#2c2c3e");
@@ -5200,7 +5218,7 @@ function draw() {
               ctx.restore();
             }
           } else {
-            const zn = sceneZoneAt(clamp(x, 0, S.map.w - 1), clamp(y, 0, S.map.h - 1)); /* 3-6-10 圖外磚沿用邊緣地帶色 */
+            const zn = sceneZoneAt(x, y); /* 3-6-13 x,y已夾在地圖內 */
             if (S.player.scene === "LABYRINTH") {
               drawTile(x + 0.5, y + 0.5, zn.color);
               const hc = hash2(x, y);
@@ -5235,6 +5253,7 @@ function draw() {
           }
         }
     }
+    ctx.restore(); /* 3-6-13 配對上方save:裁切/震屏位移不洩漏到後續繪製與下一幀 */
   };
   if (PERF107.flags.offscreenBgCache) {
     const _M107 = 128, _qx107 = Math.round(S.cam.x / _M107) * _M107, _qy107 = Math.round(S.cam.y / _M107) * _M107;
