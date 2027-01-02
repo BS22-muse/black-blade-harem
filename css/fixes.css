@@ -1619,3 +1619,10 @@ body:not(.enterGate1044):not(.dlgTouchHide1051) #joySide1010 button{display:bloc
  text-align:center!important;font-size:11px!important;line-height:1.45!important}
 /* 3-6-12 版本資訊移入系統選單，選單外不顯示 */
 #menuVer{display:none!important}
+
+/* ===== 3-7-11 手冊/成就浮層不遮字:捲動區與底部操作列 flex 分離(離開/關閉不再 sticky 壓內容) ===== */
+#panel{scroll-padding-bottom:84px}
+#panel:has(.handbookScroll3711),#panel:has(.achScroll3711){display:flex!important;flex-direction:column;overflow:hidden!important}
+.handbookScroll3711,.achScroll3711{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding-bottom:16px}
+.panelFoot3711{flex:0 0 auto;padding-top:8px}
+#panel .panelFoot3711 button[data-close]{position:static!important;box-shadow:none!important;margin:0!important}
