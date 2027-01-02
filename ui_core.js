@@ -4112,16 +4112,18 @@ function _vnRender(title, opts) {
         };
         wrap.appendChild(btn);
       }
-      const close = document.createElement("button");
-      close.textContent = "離開";
-      close.onclick = (e) => {
-        e.stopPropagation();
-        if (fired)
-          return;
-        fired = true;
-        closePanel();
-      };
-      wrap.appendChild(close);
+      if (!VN_STATE.buttons.some((b) => b.label === "離開")) { /* 3-7-12 按鈕已有離開就不重複加 */
+        const close = document.createElement("button");
+        close.textContent = "離開";
+        close.onclick = (e) => {
+          e.stopPropagation();
+          if (fired)
+            return;
+          fired = true;
+          closePanel();
+        };
+        wrap.appendChild(close);
+      }
     }
   } else if (mode === "dispatch") {
     for (const b of VN_STATE.buttons) {
@@ -4134,16 +4136,18 @@ function _vnRender(title, opts) {
       };
       wrap.appendChild(btn);
     }
-    const close = document.createElement("button");
-    close.textContent = "離開";
-    close.onclick = (e) => {
-      e.stopPropagation();
-      if (fired)
-        return;
-      fired = true;
-      closePanel();
-    };
-    wrap.appendChild(close);
+    if (!VN_STATE.buttons.some((b) => b.label === "離開")) { /* 3-7-12 離開去重 */
+      const close = document.createElement("button");
+      close.textContent = "離開";
+      close.onclick = (e) => {
+        e.stopPropagation();
+        if (fired)
+          return;
+        fired = true;
+        closePanel();
+      };
+      wrap.appendChild(close);
+    }
   }
   return true;
 }

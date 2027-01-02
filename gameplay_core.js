@@ -4654,7 +4654,8 @@ function questStepText(q) {
   const s = currentStep(q);
   if (!s)
     return questProgressText(q);
-  const prog = s.objectives.map((o, oi) => o.label + " (" + questObjectiveProgress(q, o, oi, st.step) + "/" + questObjectiveTarget(o) + ")").join("、");
+  const _scene3712 = { TOWN: "城鎮", FIELD: "野外", LABYRINTH: "迷宮", BOSS: "領主房" }[s.scene] || "";
+  const prog = s.objectives.map((o, oi) => o.label + (_scene3712 && !/城鎮|野外|迷宮|領主房/.test(o.label) ? "（" + _scene3712 + "）" : "") + " (" + questObjectiveProgress(q, o, oi, st.step) + "/" + questObjectiveTarget(o) + ")").join("、"); /* 3-7-12 追蹤補場景提示 */
   return "步驟 " + (st.step + 1) + "/" + questSteps(q).length + "【" + s.title + "】" + prog;
 }
 function questProgressText(q) {
@@ -5523,7 +5524,7 @@ function questInteract(p) {
       return false;
   }
   const extra = _questExtra(p);
-  if (st.state === "available" && p.kind === q.npcKind && S.player.scene === q.scene) {
+  if (st.state === "available" && p.kind === q.npcKind) /* 3-7-12 接取不綁場景,同kind任意場景可推進防卡關 */ {
     const lines = q.acceptLines && q.acceptLines.length ? q.acceptLines : [q.npcName + "：「" + q.accept + "」"];
     lines.forEach((l) => logMsg("npc", l));
     openStoryModal("【主線】《" + q.title + "》", lines.join("<br>") + "<br><br>故事流程：" + questSteps(q).map((s) => "【" + s.title + "】").join(" ➔ ") + "<br>獎勵：" + questRewardCol(q) + " 金幣、" + q.rewardNote, [{ label: "✨ 接取任務", fn: () => {
@@ -5543,7 +5544,7 @@ function questInteract(p) {
   }
   if (st.state === "active") {
     const s = currentStep(q);
-    if (s && s.type === "TALK_TO_NPC" && p.kind === s.npcKind && S.player.scene === s.scene) {
+    if (s && s.type === "TALK_TO_NPC" && p.kind === s.npcKind) /* 3-7-12 對話目標不綁場景(Q6_9城鎮緹娜也可推進) */ {
       const lines = s.dialogue && s.dialogue.length ? s.dialogue : [s.npcName + "：「……」"];
       lines.forEach((l) => logMsg("npc", l));
       openStoryModal("【主線對話】《" + s.title + "》", lines.join("<br>"), [{ label: "\uD83D\uDCAC 完成對話，推進劇情", fn: () => {
@@ -5555,17 +5556,17 @@ function questInteract(p) {
       } }, ...extra], p.kind, { lines });
       return true;
     }
-    if (s && s.npcKind && p.kind === s.npcKind && S.player.scene === s.scene) {
+    if (s && s.npcKind && p.kind === s.npcKind) {
       openStoryModal("【主線進行中】《" + s.title + "》", (s.npcName || q.npcName) + "：「任務還沒完成喔——" + questStepText(q) + "」", [{ label: "知道了，繼續冒險", fn: () => {} }, ...extra], p.kind);
       return true;
     }
-    if (p.kind === q.npcKind && S.player.scene === q.scene) {
+    if (p.kind === q.npcKind) {
       openStoryModal("【主線進行中】《" + q.title + "》", q.npcName + "：「任務還沒完成喔——目前進度：" + questStepText(q) + "」", [{ label: "知道了，繼續冒險", fn: () => {} }, ...extra], p.kind);
       return true;
     }
     return false;
   }
-  if (st.state === "ready" && p.kind === (q.returnKind || q.npcKind) && S.player.scene === (q.returnScene || q.scene)) {
+  if (st.state === "ready" && p.kind === (q.returnKind || q.npcKind)) /* 3-7-12 回報不綁場景 */ {
     const lines = q.completeLines && q.completeLines.length ? q.completeLines : [q.npcName + "：「" + q.complete + "」"];
     lines.forEach((l) => logMsg("npc", l));
     openStoryModal("【主線完成】《" + q.title + "》", lines.join("<br>") + "<br><br>獎勵：" + questRewardCol(q) + " 金幣、" + q.rewardNote, [{ label: "\uD83C\uDF81 完成並領獎", fn: () => {
