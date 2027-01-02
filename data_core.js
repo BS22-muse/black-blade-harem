@@ -31,7 +31,7 @@ var CONFIG = {
   DEATH_KEY: "bbh_stage2_death_v1",
   ASSETS: { player: "", slime: "" }
 };
-var VERSION_INFO = {"version":"3-7-12","build":"3-7-12","label":"3-7-12","summary":"《黑刀》3-7-12：主線任務刷怪場景對齊、夜影換圖。","highlights":["3-7-12：主線 kill/collect 任務怪刷怪場景對齊（迷宮/野外都刷得到）、夜影暫用刺客圖","3-7-11：夜鈴團改名＋野外效能＋手冊/成就浮層＋地標 fallback","3-7-10：左邊任務列表列出主線/支線/人物等已接未解完任務","3-7-9：緹娜的商隊房屋改放情報官夜月薰旁的房屋，專屬商隊房子圖","3-7-9：嘟嘟滾地四幀頭都往右、每幀 450ms 慢滾"],"changelog":[{"build":"3-7-12","note":"修正第 6 層迷宮任務刷不到發條自爆偶等主線任務怪場景不一致（共 10 處任務目標、9 種怪改為野外與迷宮都刷）；鈴鐺旅人・夜影暫用影縫忍殺者圖"},{"build":"3-7-11","note":"夜鈴團改名（相關稱呼全面更名）；野外打怪效能優化；冒險手冊與成就離開/關閉浮層不再遮字；地標圖載入失敗改走幾何地標防 404"},{"build":"3-7-10","note":"左邊任務列表顯示所有已接未解完任務（主線/支線/人物羈絆/情報/祈願/新年）"},{"build":"3-7-9","note":"商隊房屋移至情報官旁＋商隊房子圖；嘟嘟滾地四幀朝右、450ms/幀"},{"build":"3-7-8","note":"迷宮篇最終紀念照收錄相簿（F3 假寶箱清場後解鎖）"},{"build":"3-7-7","note":"嘟嘟篇最終章紀念照收錄相簿（F8 轉交後解鎖）"},{"build":"3-7-6","note":"F3 夜鈴團短劇、假寶箱封閉房與 F3–F20 雙寶箱"},{"build":"3-7-5","note":"嘟嘟狀態機、商隊房屋駐點與 F8 交接定位"},{"build":"3-7-4","note":"語氣卡、嘟嘟移交緹娜、互動預留與文案去重"},{"build":"3-7-3","note":"文案微穿幫修正；旗標拼字整理（舊存檔相容）"},{"build":"3-7-2","note":"去梗殘留清理；角色劇情對齊；沙灘篇銜接錨點"},{"build":"3-7-1","note":"第 3～20 層主線順稿；稱呼、戰技用語與領主名稱統一"},{"build":"3-7","note":"前三層主線劇情改寫與領主更名；開場流程整理；版本資訊精簡玩家版"},{"build":"3-6-13","note":"站立造型與新年套裝圖修正；地圖邊緣顯示修正"},{"build":"3-6-12","note":"版本資訊移入系統選單"},{"build":"3-6-11","note":"祈願少女新圖；情報 NPC 夜月薰；嘟嘟動畫修正"},{"build":"3-6-10","note":"主線追蹤標示樓層；回報與進度順序修正；拍照先秀紀念卡"},{"build":"3-6-9","note":"七位夥伴新年圖定版；紀念相簿精簡"}]};
+var VERSION_INFO = {"version":"3-7-13","build":"3-7-13","label":"3-7-13","summary":"《黑刀》3-7-13：主線討伐免重打、打完王雙傳送門自選、首領技能配額與召喚、狂暴攻擊提升。","highlights":["3-7-13：先打王再推進主線不必重打；打完王留在原地，下一層／本層城鎮傳送門自選；首領技能依樓層配額補齊並新增召喚本層野外怪，狂暴後攻擊 x1.4 且一般＋狂暴技能同時可用","3-7-12：主線 kill/collect 任務怪刷怪場景對齊（迷宮/野外都刷得到）、夜影暫用刺客圖","3-7-11：夜鈴團改名＋野外效能＋手冊/成就浮層＋地標 fallback","3-7-10：左邊任務列表列出主線/支線/人物等已接未解完任務","3-7-9：緹娜的商隊房屋改放情報官夜月薰旁的房屋，專屬商隊房子圖","3-7-9：嘟嘟滾地四幀頭都往右、每幀 450ms 慢滾"],"changelog":[{"build":"3-7-13","note":"修正主線最後可能要打兩次王（已討伐記錄推進到討伐步驟自動計入）；打完王不自動傳送，開啟下一層與本層城鎮雙傳送門自選（第 20 層只開城鎮門）；首領技能配額 F1-5 一般2+狂暴1、F6-10 一般3+狂暴1、F11-15 一般4+狂暴2、F16-20 一般5+狂暴2，另加不計配額的召喚技能（召喚該層野外怪各一隻）；狂暴（HP 25% 以下）攻擊 x1.4，一般與狂暴技能同時可用、各自冷卻"},{"build":"3-7-12","note":"修正第 6 層迷宮任務刷不到發條自爆偶等主線任務怪場景不一致（共 10 處任務目標、9 種怪改為野外與迷宮都刷）；鈴鐺旅人・夜影暫用影縫忍殺者圖"},{"build":"3-7-11","note":"夜鈴團改名（相關稱呼全面更名）；野外打怪效能優化；冒險手冊與成就離開/關閉浮層不再遮字；地標圖載入失敗改走幾何地標防 404"},{"build":"3-7-10","note":"左邊任務列表顯示所有已接未解完任務（主線/支線/人物羈絆/情報/祈願/新年）"},{"build":"3-7-9","note":"商隊房屋移至情報官旁＋商隊房子圖；嘟嘟滾地四幀朝右、450ms/幀"},{"build":"3-7-8","note":"迷宮篇最終紀念照收錄相簿（F3 假寶箱清場後解鎖）"},{"build":"3-7-7","note":"嘟嘟篇最終章紀念照收錄相簿（F8 轉交後解鎖）"},{"build":"3-7-6","note":"F3 夜鈴團短劇、假寶箱封閉房與 F3–F20 雙寶箱"},{"build":"3-7-5","note":"嘟嘟狀態機、商隊房屋駐點與 F8 交接定位"},{"build":"3-7-4","note":"語氣卡、嘟嘟移交緹娜、互動預留與文案去重"},{"build":"3-7-3","note":"文案微穿幫修正；旗標拼字整理（舊存檔相容）"},{"build":"3-7-2","note":"去梗殘留清理；角色劇情對齊；沙灘篇銜接錨點"},{"build":"3-7-1","note":"第 3～20 層主線順稿；稱呼、戰技用語與領主名稱統一"},{"build":"3-7","note":"前三層主線劇情改寫與領主更名；開場流程整理；版本資訊精簡玩家版"},{"build":"3-6-13","note":"站立造型與新年套裝圖修正；地圖邊緣顯示修正"},{"build":"3-6-12","note":"版本資訊移入系統選單"},{"build":"3-6-11","note":"祈願少女新圖；情報 NPC 夜月薰；嘟嘟動畫修正"},{"build":"3-6-10","note":"主線追蹤標示樓層；回報與進度順序修正；拍照先秀紀念卡"},{"build":"3-6-9","note":"七位夥伴新年圖定版；紀念相簿精簡"}]};
 var CAPE_COLORS = { deepBlue: { name: "深藍披風", hex: "#1d3f8e" }, crimson: { name: "赤紅披風", hex: "#a51f2d" }, emerald: { name: "翠綠披風", hex: "#177245" } };
 var ONBOARDING_FLOW = { beamMs: 2800, defaultName: "無名先鋒者", maxNameLen: 12, capeColors: Object.keys(CAPE_COLORS), initial: { charId: "NOVICE", weaponId: "WPN_TRAINING_SWORD", col: 100, potions: 3 } };
 var FLOOR_CONFIG = {
@@ -462,6 +462,100 @@ for (const _q of MAIN_QUESTS_F11_20)
   if (!MAIN_QUESTS.find((x) => x.floor === _q.floor))
     MAIN_QUESTS.push(_q);
 MAIN_QUESTS.sort((a, b) => a.floor - b.floor);
+
+/* ===== 3-7-13 首領技能配額重整（使用者定案）=====
+   配額（一般+狂暴，召喚不計）：F1-5 2+1、F6-10 3+1、F11-15 4+2、F16-20 5+2；F9 雙子各自 3+1+召喚。
+   現況盤點：F1 一般含召喚（移出配額另計並補 1 招）、F3-5 狂暴 2 招、F6-10 狂暴 2-3 招超額、
+   F11-20 為 2+1 不足。重整原則：能移入一般池的移入（狂暴後一般+狂暴同時可用，不損失招式），
+   與一般招重複的狂暴強化版併除（狂暴另有攻擊 x1.4 補償），不足的依首領主題新增。
+   新增招數值比照同層既有級距：windup 0.7-1.2s 紅圈預警、dmgMultiplier 1.2-1.95、cooldown 3.4-6.5s，無無預警秒殺。
+   召喚技能每隻一招、不計配額：CD 50s、windup 1.2s，召喚該層野外怪（zone FIELD/BOTH）各一隻（gameplay_core 執行）。 */
+var _sk3713 = (id, name, trig, tele, wind, dmg, cd, extra) => Object.assign({ id, name, triggerRange: trig, telegraphType: tele, windupTime: wind, dmgMultiplier: dmg, cooldown: cd }, extra || {});
+var _sum3713 = (id, name) => ({ id, name, triggerRange: 12, telegraphType: "CIRCLE", telegraphRadius: 2.6, windupTime: 1.2, dmgMultiplier: 0, cooldown: 50, effect: "SUMMON" });
+var BOSS_SKILL_PATCH_3713 = {
+  1: { nRemove: ["F1_SUMMON"], nAdd: [_sk3713("F1_PAW_QUAKE", "熊掌震地", 2.8, "CIRCLE", 1, 1.2, 4.2, { telegraphRadius: 2.6, effect: "KNOCKBACK" })], summon: _sum3713("F1_SUMMON", "領主咆哮・喚群") },
+  2: { summon: _sum3713("F2_SUMMON_3713", "玄鐵咆哮・喚群") },
+  3: { eRemove: ["F3_CROSS"], summon: _sum3713("F3_SUMMON_3713", "腐根呼喚・喚群") },
+  4: { eRemove: ["F4_WAVE_PUSH2"], summon: _sum3713("F4_SUMMON_3713", "潮汐呼喚・喚群") },
+  5: { eRemove: ["F5_ROCKFALL2"], summon: _sum3713("F5_SUMMON_3713", "岩殼轟鳴・喚群") },
+  6: { nAdd: [_sk3713("F6_ICEFIRE_CLASH", "冰火交匯震盪", 5.5, "RING", 1.05, 1.35, 5.2, { innerSafeRadius: 2.2, outerDangerRadius: 5.2, effect: "KNOCKBACK" })],
+       eRemove: ["F6_ICE_BREATH2", "F6_FIRE_BREATH2"],
+       eAdd: [_sk3713("F6_ICEFIRE_NOVA", "冰火同源爆發", 6, "CIRCLE", 1.1, 1.8, 6, { telegraphRadius: 4.6, effect: "KNOCKBACK" })],
+       banner: "【警告】雙頭炎冰魔像雙頭同時暴走，冰火同源爆發蓄勢中！",
+       summon: _sum3713("F6_SUMMON_3713", "齒輪轟鳴・喚群") },
+  7: { eMoveToNormal: ["F7_POUNCE"], eRemove: ["F7_ROAR2"], summon: _sum3713("F7_SUMMON_3713", "百獸咆哮・喚群") },
+  8: { nAdd: [_sk3713("F8_ICE_SPIKE", "冰晶突刺", 6, "LINE", 0.85, 1.45, 4.6, { telegraphLength: 6, telegraphWidth: 1.4, effect: "FREEZE" })],
+       eRemove: ["F8_HOMING_ICE2"], summon: _sum3713("F8_SUMMON_3713", "極冰號令・喚群") },
+  9: { nAdd: [_sk3713("F9_AEL_WHIRL", "精靈劍舞．翠嵐旋風斬", 4.5, "RING", 0.95, 1.45, 5, { innerSafeRadius: 1.8, outerDangerRadius: 4.2, effect: "KNOCKBACK" })],
+       eRemove: ["F9_AEL_DASH2"], summon: _sum3713("F9_AEL_SUMMON_3713", "翠嵐呼喚・喚群") },
+  "9twin": { nAdd: [_sk3713("F9_NOAH_WHIRL", "精靈劍舞．月影旋風斬", 4.5, "RING", 0.95, 1.45, 5.2, { innerSafeRadius: 1.8, outerDangerRadius: 4.2, effect: "KNOCKBACK" })],
+       eRemove: ["F9_NOAH_DASH2"], summon: _sum3713("F9_NOAH_SUMMON_3713", "月影呼喚・喚群") },
+  10: { nAdd: [_sk3713("F10_SAKURA_ARC", "櫻刃月弧", 3.2, "CONE", 0.8, 1.6, 3.6, { telegraphRadius: 3.8, telegraphAngle: 150 })],
+        eRemove: ["F10_SAKURA_STORM2"], summon: _sum3713("F10_SUMMON_3713", "鬼將號令・喚群") },
+  11: { nAdd: [_sk3713("F11_ABYSS_CANNON", "深淵水炮", 7, "LINE", 0.95, 1.6, 4.6, { telegraphLength: 7.5, telegraphWidth: 1.6, effect: "KNOCKBACK" }),
+                _sk3713("F11_TAIL_SWEEP", "巨尾橫掃", 3.2, "CONE", 0.85, 1.55, 3.8, { telegraphRadius: 3.8, telegraphAngle: 150, effect: "KNOCKBACK" })],
+        eAdd: [_sk3713("F11_SEA_WRATH", "海王怒濤", 6.5, "RING", 1.1, 1.85, 6, { innerSafeRadius: 2.4, outerDangerRadius: 6.2, effect: "WAVE" })],
+        summon: _sum3713("F11_SUMMON_3713", "深淵呼喚・喚群") },
+  12: { nAdd: [_sk3713("F12_SHADOW_THRUST", "暗影突刺", 6.5, "LINE", 0.75, 1.65, 4.2, { telegraphLength: 7, telegraphWidth: 1.3, effect: "CHARGE", postRecoveryStun: 0.6 }),
+                _sk3713("F12_SHIELD_BASH", "黑盾震擊", 3, "CIRCLE", 0.9, 1.4, 4.4, { telegraphRadius: 3, effect: "STUN" })],
+        eAdd: [_sk3713("F12_DARK_COMBO", "黑騎連斬", 3.4, "CONE", 0.7, 1.9, 5.4, { telegraphRadius: 4, telegraphAngle: 160 })],
+        summon: _sum3713("F12_SUMMON_3713", "黑騎號令・喚群") },
+  13: { nAdd: [_sk3713("F13_BONE_BURST", "骸骨爆裂", 6, "CIRCLE", 1, 1.55, 4.8, { telegraphRadius: 3.6, effect: "ROCKFALL" }),
+                _sk3713("F13_DEAD_WHISPER", "亡者低語", 5.5, "RING", 1.05, 1.2, 5.6, { innerSafeRadius: 2.2, outerDangerRadius: 5.4, effect: "POISON" })],
+        eAdd: [_sk3713("F13_BONE_RAIN", "冥府骨雨", 8, "CIRCLE", 1.2, 1.85, 6.5, { telegraphRadius: 4.8, effect: "ROCKFALL" })],
+        summon: _sum3713("F13_SUMMON_3713", "亡者呼喚・喚群") },
+  14: { nAdd: [_sk3713("F14_POLLEN_MIST", "花粉毒霧", 5.5, "CIRCLE", 1.05, 1.25, 5.2, { telegraphRadius: 4, effect: "POISON" }),
+                _sk3713("F14_VINE_SWEEP", "藤蔓橫掃", 4.5, "CONE", 0.9, 1.5, 4.2, { telegraphRadius: 4.4, telegraphAngle: 130, effect: "PULL" })],
+        eAdd: [_sk3713("F14_BLOOM_WRATH", "妖花怒放", 6.5, "RING", 1.15, 1.85, 6.2, { innerSafeRadius: 2.4, outerDangerRadius: 6.2, effect: "POISON" })],
+        summon: _sum3713("F14_SUMMON_3713", "妖花呼喚・喚群") },
+  15: { nAdd: [_sk3713("F15_FROST_BREATH", "霜息吐息", 5, "CONE", 1, 1.55, 4.6, { telegraphRadius: 4.8, telegraphAngle: 100, effect: "FREEZE" }),
+                _sk3713("F15_WING_SLAM", "冰翼拍擊", 5.5, "RING", 1, 1.5, 5, { innerSafeRadius: 2, outerDangerRadius: 5.2, effect: "KNOCKBACK" })],
+        eAdd: [_sk3713("F15_GLACIAL_BREATH", "極寒龍息", 7.5, "LINE", 1, 1.9, 6, { telegraphLength: 8, telegraphWidth: 1.8, effect: "FREEZE" })],
+        summon: _sum3713("F15_SUMMON_3713", "古龍號令・喚群") },
+  16: { nAdd: [_sk3713("F16_SHADOW_SHOT", "影狙射擊", 8, "LINE", 0.9, 1.7, 4.8, { telegraphLength: 8.5, telegraphWidth: 1.1 }),
+                _sk3713("F16_BACKSTAB", "瞬步背襲", 5.5, "CONE", 0.7, 1.6, 5.4, { telegraphRadius: 2.4, telegraphAngle: 120, effect: "TELEPORT_BEHIND" }),
+                _sk3713("F16_SHADOW_SNARE", "影縛陷阱", 5.5, "CIRCLE", 1, 1.3, 6, { telegraphRadius: 3.6, effect: "STUN" })],
+        eAdd: [_sk3713("F16_RAPID_FIRE", "零式連射", 8, "LINE", 0.85, 1.9, 5.8, { telegraphLength: 8.5, telegraphWidth: 1.6 })],
+        summon: _sum3713("F16_SUMMON_3713", "影獵號令・喚群") },
+  17: { nAdd: [_sk3713("F17_HOLY_ARC", "聖光劍弧", 3.4, "CONE", 0.8, 1.65, 3.8, { telegraphRadius: 4, telegraphAngle: 150 }),
+                _sk3713("F17_TRIAL_WAVE", "試煉震波", 6, "RING", 1.05, 1.5, 5.2, { innerSafeRadius: 2.4, outerDangerRadius: 5.8, effect: "KNOCKBACK" }),
+                _sk3713("F17_LIGHT_LANCE", "光槍突進", 7, "LINE", 0.75, 1.7, 4.6, { telegraphLength: 7.5, telegraphWidth: 1.3, effect: "CHARGE", postRecoveryStun: 0.6 })],
+        eAdd: [_sk3713("F17_CRIMSON_JUDGE", "緋紅裁決", 6.5, "CIRCLE", 1.15, 1.9, 6.4, { telegraphRadius: 4.6, effect: "KNOCKBACK" })],
+        summon: _sum3713("F17_SUMMON_3713", "試煉號令・喚群") },
+  18: { nAdd: [_sk3713("F18_CANNON_SWEEP", "機炮掃射", 7.5, "LINE", 0.95, 1.65, 5, { telegraphLength: 8, telegraphWidth: 1.7 }),
+                _sk3713("F18_GRAVITY", "重力壓制", 5.5, "CIRCLE", 1.05, 1.35, 5.8, { telegraphRadius: 4, effect: "STUN" }),
+                _sk3713("F18_THRUST_RAM", "推進衝撞", 7, "LINE", 0.8, 1.7, 4.8, { telegraphLength: 7.5, telegraphWidth: 1.6, effect: "CHARGE", postRecoveryStun: 0.8 })],
+        eAdd: [_sk3713("F18_OVERLOAD", "阿爾法超載", 6.5, "RING", 1.1, 1.9, 6.2, { innerSafeRadius: 2.4, outerDangerRadius: 6.2, effect: "QUAKE" })],
+        summon: _sum3713("F18_SUMMON_3713", "機甲號令・喚群") },
+  19: { nAdd: [_sk3713("F19_AZURE_BREATH", "蒼炎吐息", 5, "CONE", 1, 1.65, 4.6, { telegraphRadius: 4.8, telegraphAngle: 100, effect: "BURN" }),
+                _sk3713("F19_DEMON_CLAW", "魔王爪擊", 3.2, "CONE", 0.75, 1.7, 3.6, { telegraphRadius: 3.8, telegraphAngle: 140, effect: "KNOCKBACK" }),
+                _sk3713("F19_FLAME_PILLAR", "蒼炎柱", 6, "CIRCLE", 1.05, 1.55, 5.2, { telegraphRadius: 3.4, effect: "PILLAR" })],
+        eAdd: [_sk3713("F19_AZURE_DOOM", "蒼炎滅世", 7, "RING", 1.2, 1.95, 6.5, { innerSafeRadius: 2.6, outerDangerRadius: 6.6, effect: "BURN" })],
+        summon: _sum3713("F19_SUMMON_3713", "魔王號令・喚群") },
+  20: { nAdd: [_sk3713("F20_TOWER_ARC", "黑塔劍弧", 3.4, "CONE", 0.8, 1.7, 3.8, { telegraphRadius: 4.2, telegraphAngle: 150 }),
+                _sk3713("F20_CRIMSON_WAVE", "緋紅波動", 6.5, "RING", 1.1, 1.6, 5.4, { innerSafeRadius: 2.4, outerDangerRadius: 6.2, effect: "KNOCKBACK" }),
+                _sk3713("F20_TOWER_DASH", "塔影突進", 7, "LINE", 0.75, 1.75, 4.8, { telegraphLength: 7.5, telegraphWidth: 1.3, effect: "CHARGE", postRecoveryStun: 0.6 })],
+        eAdd: [_sk3713("F20_TOWER_END", "黑塔終焉", 7, "CIRCLE", 1.2, 1.95, 6.5, { telegraphRadius: 5, effect: "KNOCKBACK" })],
+        summon: _sum3713("F20_SUMMON_3713", "黑塔號令・喚群") }
+};
+function _applyBossPatch3713(cfg, patch) {
+  if (!cfg || !patch) return;
+  const drop = (arr, ids) => (ids || []).forEach((id) => { const i = arr.findIndex((s) => s.id === id); if (i >= 0) arr.splice(i, 1); });
+  drop(cfg.normal.skills, patch.nRemove);
+  (patch.eMoveToNormal || []).forEach((id) => { const i = cfg.enrage.skills.findIndex((s) => s.id === id); if (i >= 0) cfg.normal.skills.push(cfg.enrage.skills.splice(i, 1)[0]); });
+  drop(cfg.enrage.skills, patch.eRemove);
+  (patch.nAdd || []).forEach((s) => cfg.normal.skills.push(s));
+  (patch.eAdd || []).forEach((s) => cfg.enrage.skills.push(s));
+  if (patch.banner) cfg.enrage.bannerText = patch.banner;
+  cfg.summonSkill = patch.summon || null; /* 3-7-13 召喚不計配額,gameplay 併入技能池 */
+}
+for (let _f3713 = 1; _f3713 <= 20; _f3713++) _applyBossPatch3713(BOSS_CONFIG[_f3713], BOSS_SKILL_PATCH_3713[_f3713]);
+if (BOSS_CONFIG[9] && BOSS_CONFIG[9].twin) _applyBossPatch3713(BOSS_CONFIG[9].twin, BOSS_SKILL_PATCH_3713["9twin"]);
+{ /* 3-7-13 狂暴攻擊 x1.4 上線後,F10 極速拔刀原 windup0.5/dmg2.1 過於無預警,微調為 0.65/1.95(其餘既有招不動) */
+  const _iai3713 = BOSS_CONFIG[10].enrage.skills.find((s) => s.id === "F10_IAI_FAST");
+  if (_iai3713) { _iai3713.windupTime = 0.65; _iai3713.dmgMultiplier = 1.95; }
+}
+
 var CHAT_CONFIG = { maxLen: 80, gmCode: "iloveMTK" };
 var TOWER_MASTER_GUIDE_STEPS = [
   { kind: "shopItem", title: "千尋屋小春", text: "黑咲玲奈：「這裡是道具商。回復藥水與傳送水晶，是你在黑塔活下去的命脈。」" },

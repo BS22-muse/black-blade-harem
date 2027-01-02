@@ -1589,10 +1589,12 @@ function enterScene(scene, floor, opts) {
     const b = makeMonster(_bcfg, 7.5, 6);
     if (S.player.floor === 2 && !S.player.partnerId) { b.hp = Math.round(b.hp * BALANCE_1026.earlySoloBoss.f2HpMult); b.cfg = JSON.parse(JSON.stringify(b.cfg)); b.cfg.stats.maxHp = b.hp; }
     b.isBoss = true;
+    if (_bcfg.summonSkill) b.cds[_bcfg.summonSkill.id] = 6; /* 3-7-13 召喚初始CD 6s,之後CD 50s */
     S.monsters = [b];
     if (_bcfg.twin) {
       const b2 = makeMonster(_bcfg.twin, 10.5, 6);
       b2.isBoss = true;
+      if (_bcfg.twin.summonSkill) b2.cds[_bcfg.twin.summonSkill.id] = 14; /* 3-7-13 雙子召喚錯開 */
       S.monsters.push(b2);
     }
     S.bannerColor = null;
@@ -2776,7 +2778,7 @@ function interact() {
   for (const p of sorted) {
     /* 10-4-4：迷宮入口(lab)/出口(field)放寬至 2.6 格、360 度觸發且不要求視線
        （門前/門上/門後皆可按 E）；其餘互動維持原範圍與 LOS。 */
-    const _gate1044 = p.kind === "lab" || p.kind === "field" || p.kind === "portal"; /* 10-4-6 B2：傳送門光暈邊緣 2.9 格內按 E 只進門 */
+    const _gate1044 = p.kind === "lab" || p.kind === "field" || p.kind === "portal" || p.kind === "bossNext3713" || p.kind === "bossTown3713"; /* 10-4-6 B2：傳送門光暈邊緣 2.9 格內按 E 只進門;3-7-13 打王後雙門同 gate 範圍 */
     const _range = p.kind === "portal" ? 2.9 : _gate1044 ? 2.6 : p.kind === "questPartnerTamer" || p.kind === "storyRapier" ? 2.2 : p.kind === "xiaofeiMerchant" || p.kind === "xiaofeiQuest" || p.kind === "xiaofeiTeaser36" || p.kind === "nyMemorial36" || p.kind === "nyPray361" || p.kind === "torii368" ? 2.0 : 1.6; /* 3-5/3-6/3-6-1 小緋/紀念點/祈願少女互動距2.0 */
     if (dist(S.player, p) < _range && (_gate1044 || hasLOS(S.player, p))) {
       if (p.kind === "xiaofeiMerchant") {
@@ -2797,6 +2799,13 @@ function interact() {
         openDudu375(); /* 3-7-5 */
       } else if (p.kind === "torii368") {
         openTorii368();
+      } else if (p.kind === "bossNext3713" || p.kind === "bossTown3713") { /* 3-7-13 打完王雙門:玩家自選,不自動傳送 */
+        const _now3713 = Date.now();
+        if ((S._exitLockUntil && _now3713 < S._exitLockUntil) || (S._sceneLockUntil34 && _now3713 < S._sceneLockUntil34))
+          return true;
+        S._exitLockUntil = _now3713 + 900;
+        if (p.kind === "bossNext3713") requestFloor(S.player.floor + 1, "TOWN"); /* F15+ 警告照舊,取消留在原地門還在 */
+        else enterScene("TOWN", S.player.floor);
       } else if (p.kind === "portal") {
         logMsg("npc", "中央傳送門：選擇要傳送的樓層。");
         openGate();
@@ -3335,7 +3344,7 @@ function npcInfoIntelText(tf) {
   if (!npcInfoUnlocked(tf))
     return "【夜月薰情報】第 " + tf + " 層領主「" + b.name + "」弱點：？？？情報未解鎖／狂暴：？？？情報未解鎖／掉率：？？？情報未解鎖（找城鎮夜月薰接情報委託免費解鎖，或300 金幣購買）";
   const weak = { 1: "弱點：狂暴後改握雙手長槍，突刺後有硬直，繞背輸出。", 2: "弱點：內環重擊與外環震波交替，站位在內外環之間的安全帶。", 3: "弱點：全屏腐化花粉有安全區，先看地面提示再輸出；毒霧圈勿久站。", 4: "弱點：水柱噴發有地面預警圈，海浪推擠時貼近內環可減少位移；狂暴衝鋒後硬直。", 5: "弱點：落石與地震波皆為範圍預警，保留閃避給砸地；幽靈小怪須用戰技打全額。", 6: "弱點：雙頭炎冰魔像冰火吐息交替，冰後必火、火後必冰，依序預判站位。", 7: "弱點：雷歐咆哮會暈眩，聽到蓄力立刻拉開距離；爪擊後繞背輸出。", 8: "弱點：極冰女帝・尤米爾追蹤冰錐會鎖定，保留閃避無敵幀躲；結冰減速時勿貪刀。", 9: "弱點：雙子艾爾與諾亞須在 10 秒內先後擊殺，否則互復活（50% HP）；先壓低兩者血量再收尾。", 10: "弱點：雷牙櫻花劍氣風暴站內圈安全區；紅血極速拔刀前搖極短，貼身走位勿直線後退。" }[tf] || "弱點：觀察紅色預警範圍，狂暴後保留閃避。";
-  return "【夜月薰情報】第 " + tf + " 層領主「" + b.name + "」（" + b.title + "）HP " + b.stats.maxHp + "，血量剩 25%（約 " + Math.round(b.stats.maxHp * 0.25) + "）進入狂暴：" + b.enrage.bannerText + " " + weak + " " + bossDropText(tf);
+  return "【夜月薰情報】第 " + tf + " 層領主「" + b.name + "」（" + b.title + "）HP " + b.stats.maxHp + "，血量剩 25%（約 " + Math.round(b.stats.maxHp * 0.25) + "）進入狂暴（攻擊 x1.4、一般與狂暴技能同時可用）：" + b.enrage.bannerText + " 領主另會召喚本層野外怪各一隻助戰（召喚物無掉落）。" + weak + " " + bossDropText(tf); /* 3-7-13 */
 }
 function npcInfoPanelHeadHtml() {
   return `<div class="npcInfoPanelHead"><img class="npcInfoPanelPortrait dlgTalk365" data-side365="npc" src="./assets/npcs/npc_info_kaoru.png" alt="夜月薰" onerror="this.style.display='none'"><div><h2>夜月薰</h2><p>喲，先鋒者。情報可是要收費的喔——接委託免費，童叟無欺。</p></div>` + dlgHeroSideHtml365().replace('class="dlgSide365 dlgHero365"', 'class="dlgSide365 dlgHero365 dlgDim365"') + `</div>`; /* 3-6-5 NPC左搖動/男主右微暗 */
@@ -3697,16 +3706,54 @@ function spawnRabbit(x, y) {
   S.bannerT = 3;
   return r;
 }
+
+/* ===== 3-7-13 首領召喚 + 打王後雙傳送門 ===== */
+function bossFieldKinds3713(floor) { /* 該層野外怪種類:zone FIELD 或 BOTH(3-7-12 多怪改 BOTH,野外刷得到即計) */
+  return Object.values(MONSTER_CONFIG).filter((c) => c.floor === floor && (c.zone === "FIELD" || c.zone === "BOTH"));
+}
+function bossSummon3713(m) { /* 召喚該層野外怪各一隻;場上已有同種召喚物存活不重召,只補齊缺種(上限=種類數,防無限刷) */
+  const floor = (m.cfg && m.cfg.floor) || S.player.floor;
+  const kinds = bossFieldKinds3713(floor);
+  const alive = S.monsters.filter((x) => x.hp > 0 && x._bossSummon3713);
+  const spawned = [];
+  kinds.forEach((base, i) => {
+    if (alive.some((x) => x.cfg.id === base.id)) return; /* 已有同種存活:不重召 */
+    const cfg = JSON.parse(JSON.stringify(base));
+    cfg.stats.maxHp = Math.max(1, Math.round(base.stats.maxHp * 0.6)); /* 召喚物 HP 60% */
+    cfg.stats.exp = Math.max(1, Math.ceil(base.stats.exp * 0.1)); /* 經驗 10% 防刷 */
+    cfg.stats.colMin = 0; cfg.stats.colMax = 0; /* 無金幣 */
+    cfg.lootTable = []; /* 無掉落 */
+    const a = (i / Math.max(1, kinds.length)) * Math.PI * 2 + 0.6;
+    const sx = clamp(m.x + Math.cos(a) * 2.6, 1.5, S.map.w - 1.5), sy = clamp(m.y + Math.sin(a) * 2.6, 1.5, S.map.h - 1.5);
+    const add = makeMonster(cfg, sx, sy);
+    add._bossSummon3713 = true;
+    add.home = { x: sx, y: sy };
+    S.monsters.push(add);
+    spawned.push(base.id);
+    floater(add, "召喚：" + base.name, "#c9a8ff");
+  });
+  if (spawned.length) logMsg("monster", m.cfg.name + " 召喚本層野外怪助戰：" + spawned.map((id) => MONSTER_CONFIG[id].name).join("、"));
+  return spawned;
+}
+function spawnBossPortals3713(floor) { /* 打完王留在原地:下一層門(左)+本層城鎮門(右);F20 無下一層只開城鎮門(中央) */
+  S.map.props = (S.map.props || []).filter((q) => q.kind !== "bossNext3713" && q.kind !== "bossTown3713");
+  if (floor < CONFIG.PLAYABLE_FLOOR)
+    S.map.props.push({ x: 6, y: 12, label: "第 " + (floor + 1) + " 層傳送門（E）", kind: "bossNext3713", color: "#ffd76a" });
+  S.map.props.push(floor < CONFIG.PLAYABLE_FLOOR
+    ? { x: 12, y: 6, label: "第 " + floor + " 層城鎮傳送門（E）", kind: "bossTown3713", color: "#7be495" }
+    : { x: 9, y: 9, label: "第 " + floor + " 層城鎮傳送門（E）", kind: "bossTown3713", color: "#7be495" });
+  return S.map.props.filter((q) => q.kind === "bossNext3713" || q.kind === "bossTown3713");
+}
 function killMonster(m) {
   S.player.kills++;
   if (m.isAssassin220) setTimeout(checkChestRoom220, 0); /* 2-20 寶箱房打完出出口 */
   blackcatOnKill376(m); /* 3-7-6 野外清剿/封閉房分波 */
   achEvent("kill", { cfg: m.cfg, isBoss: m.isBoss });
   const cfg = m.cfg;
-  questOnKill(cfg.id);
-  if (!m.isBoss && !m.isRabbit)
+  if (!m._bossSummon3713) questOnKill(cfg.id); /* 3-7-13 召喚物不計主線/收集進度防刷 */
+  if (!m.isBoss && !m.isRabbit && !m._bossSummon3713)
     medalOnEliteKill(cfg, S.player.scene);
-  if (!m.isBoss && !m.isRabbit)
+  if (!m.isBoss && !m.isRabbit && !m._bossSummon3713)
     npcInfoOnKill(cfg, S.player.scene);
   if (m.isBoss) {
     const _floorCfg = BOSS_CONFIG[S.player.floor] || cfg;
@@ -3736,7 +3783,7 @@ function killMonster(m) {
         _st3612.counts[_st3612.step + ":" + _oi3612] = 1;
         syncQuestProgress(_q3612, true);
       } else if (_q3612 && _q3612.floor === S.player.floor && _st3612 && _st3612.state !== "done" && _st3612.state !== "ready") {
-        logMsg("system", "【主線順序】第 " + S.player.floor + " 層領主已討伐，但主線尚未推進到討伐步驟，本次不計主線完成——請依序完成前置步驟後再討伐一次。");
+        logMsg("system", "【主線討伐已記錄】第 " + S.player.floor + " 層領主已討伐；主線前置步驟仍須依序完成，推進到討伐步驟時自動計入，不必再打一次。"); /* 3-7-13 修打兩次王 */
         S._bossSkipBlocked3612 = { floor: S.player.floor, state: _st3612.state, step: _st3612.step };
       }
     }
@@ -3824,11 +3871,16 @@ function killMonster(m) {
     if (S.player.floor === 1 && firstClear)
       logMsg("system", "波琳「先鋒者宣言」：沒錯，我就是先鋒者。仇恨就衝著我來——你們，活下去！");
     S.bannerColor = null;
-    S.banner = (S.player.floor === 1 && firstClear ? "【先鋒者宣言】波琳把仇恨全攬到自己身上！擊敗 " + cfg.name + "，回城結算主線" : S.player.floor >= CONFIG.PLAYABLE_FLOOR ? "\uD83C\uDF38\uD83C\uDF86 黑塔解放！擊敗 " + cfg.name + "，世界恢復和平！" : "擊敗 " + cfg.name + "！" + (firstClear ? "已解鎖第 " + (S.player.floor + 1) + " 層，回城後由傳送門前往" + (S.player.floor === 2 ? "；城鎮夜月薰已解鎖" : "") : "重刷獎勵已入帳")) + (firstClear ? " 首殺獎勵：" + (_bonusItemGranted ? ITEM_CONFIG[_bonusItemId].name + "＋" : "額外三件未開放最後一擊裝（" + _extraGuarantees + "/3），") + _bonusCol+ "金幣已入包" : "");
+    S.banner = (S.player.floor === 1 && firstClear ? "【先鋒者宣言】波琳把仇恨全攬到自己身上！擊敗 " + cfg.name + "，傳送門已開啟" : S.player.floor >= CONFIG.PLAYABLE_FLOOR ? "\uD83C\uDF38\uD83C\uDF86 黑塔解放！擊敗 " + cfg.name + "，世界恢復和平！城鎮傳送門已開啟" : "擊敗 " + cfg.name + "！" + (firstClear ? "已解鎖第 " + (S.player.floor + 1) + " 層，下一層／本層城鎮傳送門已開啟，留在原地自行選擇" + (S.player.floor === 2 ? "；城鎮夜月薰已解鎖" : "") : "重刷獎勵已入帳，下一層／本層城鎮傳送門已開啟")) /* 3-7-13 雙門自選 */ + (firstClear ? " 首殺獎勵：" + (_bonusItemGranted ? ITEM_CONFIG[_bonusItemId].name + "＋" : "額外三件未開放最後一擊裝（" + _extraGuarantees + "/3），") + _bonusCol+ "金幣已入包" : "");
     S.bannerT = 5;
     endBattle();
+    { /* 3-7-13:留在原地開雙門(重打王同樣開門);殘存召喚物消散,不擋玩家選門;解鎖角色/橫幅/存檔流程不變 */
+      for (const _add3713 of S.monsters) if (_add3713._bossSummon3713 && _add3713.hp > 0) { _add3713.hp = 0; floater(_add3713, "召喚物消散", "#c9a8ff"); }
+      spawnBossPortals3713(S.player.floor);
+      logMsg("system", S.player.floor < CONFIG.PLAYABLE_FLOOR ? "傳送門已開啟：左邊前往第 " + (S.player.floor + 1) + " 層、右邊返回本層城鎮，靠近按 E 自行選擇。" : "城鎮傳送門已開啟：靠近按 E 返回城鎮結算。");
+    }
     save(true);
-    /* 10-6-4：結算完成後跳恭喜視窗（半身圖），確認後進入下一層；
+    /* 10-6-4：結算完成後跳恭喜視窗（半身圖），3-7-13 確認後留在原地選傳送門；
        原 2.5 秒自動回城改由視窗確認承接（F20 回城結算）；玩家已死則照舊回城流程不跳窗。 */
     const _clearFloor1064 = S.player.floor, _clearBoss1064 = cfg.name;
     const _bb1065 = S._bossBattle1065 || { start: performance.now(), maxHit: 0, dead: 0, lastAttacker: null, mvp: null };
@@ -3842,11 +3894,11 @@ function killMonster(m) {
     }, 900);
     return;
   }
-  const col = scaledCol(cfg.stats.colMin + Math.random() * (cfg.stats.colMax - cfg.stats.colMin), S.player.floor, "monster");
+  const col = m._bossSummon3713 ? 0 : scaledCol(cfg.stats.colMin + Math.random() * (cfg.stats.colMax - cfg.stats.colMin), S.player.floor, "monster"); /* 3-7-13 召喚物無金幣/掉落防刷 */
   S.player.col += col;
-  gainExp(cfg.stats.exp);
-  floater(m, "EXP+" + cfg.stats.exp + " 金幣+" + col, "#ffd76a");
-  for (const l of LOOT_TABLES[cfg.id] || cfg.lootTable || [])
+  gainExp(cfg.stats.exp); /* 召喚物 exp 已於召喚時壓至 10% */
+  floater(m, "EXP+" + cfg.stats.exp + (col > 0 ? " 金幣+" + col : ""), "#ffd76a");
+  for (const l of m._bossSummon3713 ? [] : LOOT_TABLES[cfg.id] || cfg.lootTable || [])
     if (Math.random() < l.chance) {
       const n = l.min + Math.floor(Math.random() * (l.max - l.min + 1));
       if (S.groundDrops.length < 60)
@@ -3856,7 +3908,7 @@ function killMonster(m) {
       if (rarityOf(l.itemId) === "gold")
         save(true);
     }
-  if (!m.isBoss && cfg.id !== "RAGOUT_RABBIT")
+  if (!m.isBoss && cfg.id !== "RAGOUT_RABBIT" && !m._bossSummon3713) /* 3-7-13 */
     for (const l of forgeMatDropsForFloor(S.player.floor))
       if (Math.random() < l.chance) {
         const n = l.min + Math.floor(Math.random() * (l.max - l.min + 1));
@@ -3865,7 +3917,7 @@ function killMonster(m) {
         else
           addItem(l.itemId, n);
       }
-  if (cfg.id !== "RAGOUT_RABBIT" && (S.player.scene === "FIELD" || S.player.scene === "LABYRINTH") && Math.random() < equipmentDropChance(cfg, S.player.scene)) {
+  if (cfg.id !== "RAGOUT_RABBIT" && !m._bossSummon3713 && (S.player.scene === "FIELD" || S.player.scene === "LABYRINTH") && Math.random() < equipmentDropChance(cfg, S.player.scene)) {
     const _gid = rollEquipmentDrop(S.player.floor, S.player.scene === "LABYRINTH" ? "dungeon" : "field");
     if (S.groundDrops.length < 60)
       S.groundDrops.push({ itemId: _gid, n: 1, x: m.x + (Math.random() - 0.5), y: m.y + (Math.random() - 0.5), scene: S.player.scene, floor: S.player.floor });
@@ -3873,7 +3925,7 @@ function killMonster(m) {
       addItem(_gid, 1);
     logMsg("drop", "裝備掉落：" + ITEM_CONFIG[_gid].name + "（" + RARITY_TIERS[rarityOfItem(_gid)].name + "）");
   }
-  if (cfg.id !== "RAGOUT_RABBIT" && (S.player.scene === "FIELD" || S.player.scene === "LABYRINTH") && !S.monsters.some((x) => x.cfg.id === "RAGOUT_RABBIT" && x.hp > 0) && Math.random() < 0.005)
+  if (cfg.id !== "RAGOUT_RABBIT" && !m._bossSummon3713 && (S.player.scene === "FIELD" || S.player.scene === "LABYRINTH") && !S.monsters.some((x) => x.cfg.id === "RAGOUT_RABBIT" && x.hp > 0) && Math.random() < 0.005)
     spawnRabbit(m.x + 2, m.y);
   if (col > 0) logMsg("drop", "金幣 +" + col); /* 10-6-4 擊殺怪物掉落金幣行（實際入帳數，經驗/掉落訊息下方） */
   save();
@@ -4009,11 +4061,11 @@ function updateMonster(m, dt) {
     moveEntity(m, c.dx * 13.5 * dt, c.dy * 13.5 * dt);
     if (!c.hit && dist(m, S.player) < 0.9) {
       c.hit = true;
-      damagePlayer(m.cfg.svda.str * 3 * c.sk.dmgMultiplier, m);
+      damagePlayer(m.cfg.svda.str * 3 * c.sk.dmgMultiplier * (m.enraged ? 1.4 : 1) /* 3-7-13 狂暴攻擊x1.4 */, m);
     }
     if (S.partner && !c.hitP && dist(m, S.partner) < 0.9) {
       c.hitP = true;
-      damagePartner(m.cfg.svda.str * 3 * c.sk.dmgMultiplier);
+      damagePartner(m.cfg.svda.str * 3 * c.sk.dmgMultiplier * (m.enraged ? 1.4 : 1) /* 3-7-13 狂暴攻擊x1.4 */);
     }
     if (c.t <= 0) {
       m.charge = null;
@@ -4035,7 +4087,7 @@ function updateMonster(m, dt) {
   }
   if (m._potionCd > 0)
     m._potionCd -= dt;
-  const d = dist(m, S.player), skills = m.isBoss ? m.enraged ? m.cfg.enrage.skills : m.cfg.normal.skills : m.cfg.skills;
+  const d = dist(m, S.player), skills = m.isBoss ? [...(m.cfg.summonSkill ? [m.cfg.summonSkill] : []), ...m.cfg.normal.skills, ...(m.enraged ? m.cfg.enrage.skills : [])] : m.cfg.skills; /* 3-7-13 狂暴技能池=一般+狂暴同時可用,各自CD照常;召喚不計配額 */
   for (const k in m.cds)
     m.cds[k] -= dt;
   if (m.windup) {
@@ -4044,11 +4096,12 @@ function updateMonster(m, dt) {
       const sk = m.windup.sk;
       m.windup = null;
       m.cds[sk.id] = sk.cooldown;
+      if (m.isBoss) m._skillGap3713 = 0.9; /* 3-7-13 首領施放間隔,多技能不無縫連放 */
       if (m.cfg.alternateElements && sk.element)
         m._elem = sk.element === "ICE" ? "FIRE" : "ICE";
       if (sk.effect === "SELF_DESTRUCT") {
         if (telegraphHit(m, sk))
-          damagePlayer(m.cfg.svda.str * 3 * sk.dmgMultiplier, m);
+          damagePlayer(m.cfg.svda.str * 3 * sk.dmgMultiplier * (m.enraged ? 1.4 : 1) /* 3-7-13 狂暴攻擊x1.4 */, m);
         floater(m, "\uD83D\uDCA5 機關自爆！", "#ff9a3d");
         logMsg("monster", "發條自爆偶自爆了！");
         m.hp = 0;
@@ -4056,14 +4109,15 @@ function updateMonster(m, dt) {
         return;
       } else if (sk.effect === "HOMING_ICE") {
         if (dist(m, S.player) <= 9) {
-          damagePlayer(m.cfg.svda.str * 3 * sk.dmgMultiplier, m);
+          damagePlayer(m.cfg.svda.str * 3 * sk.dmgMultiplier * (m.enraged ? 1.4 : 1) /* 3-7-13 狂暴攻擊x1.4 */, m);
           if (!S.godMode && !(S.player.iframes > 0)) {
             S.player.slowT = Math.max(S.player.slowT || 0, 2.5);
             floater(S.player, "❄ 追蹤冰錐命中！結冰減速", "#a8d8f0");
           }
         }
       } else if (sk.effect === "SUMMON") {
-        for (let i = 0;i < 2; i++)
+        if (m.isBoss) bossSummon3713(m); /* 3-7-13 該層野外怪各一隻,補齊缺種 */
+        else for (let i = 0;i < 2; i++)
           S.monsters.push(makeMonster(MONSTER_CONFIG.SLIME, m.x + 1 - i * 2, m.y + 1));
       } else if (sk.effect === "CHARGE") {
         const a = m.face;
@@ -4073,12 +4127,12 @@ function updateMonster(m, dt) {
         m.y = S.player.y - Math.sin(S.player.face) * 1;
         m.face = S.player.face;
         if (dist(m, S.player) < 1.8)
-          damagePlayer(m.cfg.svda.str * 3 * sk.dmgMultiplier, m);
+          damagePlayer(m.cfg.svda.str * 3 * sk.dmgMultiplier * (m.enraged ? 1.4 : 1) /* 3-7-13 狂暴攻擊x1.4 */, m);
       } else {
         if (S.partner && partnerInTelegraph(m, sk))
-          damagePartner(m.cfg.svda.str * 3 * sk.dmgMultiplier);
+          damagePartner(m.cfg.svda.str * 3 * sk.dmgMultiplier * (m.enraged ? 1.4 : 1) /* 3-7-13 狂暴攻擊x1.4 */);
         if (telegraphHit(m, sk)) {
-          damagePlayer(m.cfg.svda.str * 3 * sk.dmgMultiplier, m);
+          damagePlayer(m.cfg.svda.str * 3 * sk.dmgMultiplier * (m.enraged ? 1.4 : 1) /* 3-7-13 狂暴攻擊x1.4 */, m);
           if (!(S.player.iframes > 0) && !S.godMode) {
             if (sk.effect === "POISON")
               S.player.poison = 5;
@@ -4124,7 +4178,24 @@ function updateMonster(m, dt) {
     const tgt = S.player.tauntT > 0 && S.partner && !S.partner.down ? S.partner : S.player;
     m.face = Math.atan2(tgt.y - m.y, tgt.x - m.x);
     const _pool = m.isBoss && m.cfg.alternateElements ? skills.filter((s) => !s.element || s.element === (m._elem || "ICE")) : skills;
-    const sk = _pool.find((s) => d <= s.triggerRange && (m.cds[s.id] || 0) <= 0);
+    if (m.isBoss && m._skillGap3713 > 0) m._skillGap3713 -= dt; /* 3-7-13 施放間隔中先移動不選招 */
+    let sk = null;
+    if (!m.isBoss) sk = _pool.find((s) => d <= s.triggerRange && (m.cds[s.id] || 0) <= 0);
+    else if (!(m._skillGap3713 > 0)) { /* 3-7-13 首領輪替:自上次施放下一招起找 CD 好且距離內的招,確保全池都會施放 */
+      const _start3713 = (m._skillIdx3713 || 0) % Math.max(1, _pool.length);
+      for (let _i3713 = 0; _i3713 < _pool.length; _i3713++) {
+        const _cand3713 = _pool[(_start3713 + _i3713) % _pool.length];
+        if (d > _cand3713.triggerRange || (m.cds[_cand3713.id] || 0) > 0) continue;
+        if (_cand3713.effect === "SUMMON") { /* 召喚物種類全存活時不施放召喚(不浪費CD) */
+          const _kinds3713 = bossFieldKinds3713(m.cfg.floor || S.player.floor);
+          const _alive3713 = S.monsters.filter((x) => x.hp > 0 && x._bossSummon3713);
+          if (_kinds3713.length && _kinds3713.every((c) => _alive3713.some((x) => x.cfg.id === c.id))) continue;
+        }
+        sk = _cand3713;
+        m._skillIdx3713 = (_start3713 + _i3713 + 1) % _pool.length;
+        break;
+      }
+    }
     if (sk) {
       if (sk.id === "SAVAGE_CHARGE")
         logMsg("monster", "突進牙豬刨著地面，準備衝鋒！");
@@ -4642,8 +4713,8 @@ function questObjectiveProgress(q, o, i, si) {
     return Math.min(o.n, st.counts && st.counts[key] || 0);
   if (o.type === "collect")
     return Math.min(o.n, S.player.bag[o.id] || 0);
-  if (o.type === "boss") /* 3-6-12 秒王不跳主線:僅推進到討伐步驟後擊殺才計(counts),bossCleared旗標本身不計 */
-    return st.counts && st.counts[key] >= 1 ? 1 : 0;
+  if (o.type === "boss") /* 3-7-13 修打兩次王:討伐事實(bossCleared)推進到討伐步驟自動計入;前置步驟仍依序完成,不跳進度 */
+    return (st.counts && st.counts[key] >= 1) || (S.player.bossCleared && S.player.bossCleared[o.floor]) ? 1 : 0;
   return 0;
 }
 function questObjectiveTarget(o) {
@@ -4680,7 +4751,9 @@ function syncQuestProgress(q, notify) {
   let moved = false;
   const _doneSteps = [];
   while (st.step < questSteps(q).length && _stepObjDone(q, st.step)) {
-    _doneSteps.push(questSteps(q)[st.step]);
+    const _ds3713 = questSteps(q)[st.step];
+    (_ds3713.objectives || []).forEach((o, oi) => { if (o.type === "boss" && S.player.bossCleared && S.player.bossCleared[o.floor]) st.counts[st.step + ":" + oi] = 1; }); /* 3-7-13 已討伐自動計入留痕 */
+    _doneSteps.push(_ds3713);
     st.step++;
     moved = true;
   }

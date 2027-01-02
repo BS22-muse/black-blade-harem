@@ -5393,7 +5393,13 @@ function draw() {
   for (const p of S.map.props)
     if (inCullView(p.x, p.y))
     drawables.push({ seg: "bg", x: p.x, y: p.y, d: p.x + p.y, fn: () => {
-      if (p.kind === "portal") {
+      if (p.kind === "bossNext3713") { /* 3-7-13 下一層門:中央傳送門拱門+名牌 */
+        drawCentralPortal(p);
+        const _s3713 = worldToScreen(p.x, p.y);
+        drawLabel(p.label, _s3713.x + S.W / 2 + S.cam.x, _s3713.y + S.H / 2 + S.cam.y - 176, "#ffd76a", 14);
+      } else if (p.kind === "bossTown3713") { /* 3-7-13 城鎮門:回城傳送陣+名牌(drawReturnCircle 內含 label) */
+        drawReturnCircle(p);
+      } else if (p.kind === "portal") {
         drawLandmark(p);
       } else if (p.kind === "dummy") {
         drawDummy(p);

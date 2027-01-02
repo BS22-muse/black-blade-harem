@@ -336,7 +336,7 @@ function nearInteractable() {
   if (S.player.dead || S.paused)
     return false;
   for (const p of S.map.props) {
-    const _gate1044 = p.kind === "lab" || p.kind === "field" || p.kind === "portal"; /* 10-4-6 B2：傳送門 2.9 格 360 度免視線，與 interact 同步 */
+    const _gate1044 = p.kind === "lab" || p.kind === "field" || p.kind === "portal" || p.kind === "bossNext3713" || p.kind === "bossTown3713"; /* 10-4-6 B2：傳送門 2.9 格 360 度免視線，與 interact 同步;3-7-13 雙門同 */
     if (dist(S.player, p) < (p.kind === "portal" ? 2.9 : _gate1044 ? 2.6 : p.kind === "questPartnerTamer" || p.kind === "storyRapier" ? 2.2 : p.kind === "xiaofeiMerchant" || p.kind === "xiaofeiQuest" || p.kind === "xiaofeiTeaser36" || p.kind === "nyMemorial36" || p.kind === "nyPray361" ? 2.0 : 1.6) && (_gate1044 || hasLOS(S.player, p)))
       return true;
   }
@@ -1984,8 +1984,8 @@ function returnToEnterTower() {
 /* ===== 10-6-4 擊殺首領恭喜對話視窗（專案定案指令）=====
    結算（掉落/成就/金幣行）完成後才跳；秀隊長＋搭檔半身圖
    （主角團圖開=透明半身圖、關=程式繪圖，沿用 equipBustHtml1018；無搭檔只秀隊長）。
-   確認後進入下一層照既有 requestFloor 流程（F15+ 警告照舊）；
-   F20 照既有結局回城結算、不進 F21。雙子兩隻都死才會走到這裡（killMonster 守門）。 */
+   3-7-13：確認後留在原地，下一層／本層城鎮雙傳送門已開啟由玩家自選（F20 只開城鎮門）；
+   雙子兩隻都死才會走到這裡（killMonster 守門）。 */
 function showBossClear1064(info) {
   /* 10-6-5（專案定案圖）：Congratulations!! Boss Battle Result 結算（深色底/白條/數據列/半身圖置底/OK） */
   const floor = (info && info.floor) || S.player.floor || 1;
@@ -2013,13 +2013,15 @@ function showBossClear1064(info) {
     + equipBustHtml1018("leader")
     + (hasPartner ? equipBustHtml1018("partner") : "")
     + "</div>";
-  h += '<button id="bossClearNext1064" class="bossOk1065">' + (isFinal ? "OK（回城結算）" : "OK（進入第 " + (floor + 1) + " 層）") + "</button></div>";
+  h += '<p style="text-align:center;margin:6px 0">' + (isFinal ? "城鎮傳送門已開啟，留在原地靠近按 E 返回城鎮結算。" : "傳送門已開啟：左邊前往第 " + (floor + 1) + " 層、右邊返回本層城鎮，留在原地靠近按 E 自行選擇。") + '</p>'; /* 3-7-13 */
+  h += '<button id="bossClearNext1064" class="bossOk1065">OK（留在原地，選擇傳送門）</button></div>'; /* 3-7-13 不自動傳送 */
   showPanel(h);
   const btn = document.getElementById("bossClearNext1064");
   if (btn) btn.onclick = () => {
-    closePanel();
-    if (isFinal) { enterScene("TOWN", floor); return; }
-    requestFloor(floor + 1, "TOWN");
+    closePanel(); /* 3-7-13 留在領主房,雙門已由 killMonster 開啟,玩家走門自選 */
+    S.bannerColor = null;
+    S.banner = isFinal ? "城鎮傳送門已開啟，靠近按 E 返回城鎮結算" : "傳送門已開啟：左邊第 " + (floor + 1) + " 層、右邊本層城鎮，靠近按 E 選擇";
+    S.bannerT = 4;
   };
   return true;
 }
