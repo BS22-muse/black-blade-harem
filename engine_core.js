@@ -346,11 +346,9 @@ var LandmarkAssets = {
         settled = true;
         clearTimeout(timer);
         delete this.images[floor];
-        if (/\.webp$/i.test(url)) {
-          this.status[floor] = "fallback-png";
-          this.loadOne(floor, url.replace(/\.webp$/i, ".png"));
-        } else
-          this.status[floor] = "error";
+        /* 3-7-11 地標 fallback 防404:webp 載入失敗直接標 error,drawLandmark 走幾何地標,
+           不再改抓不存在的同名 .png(assets/landmarks 只有 .webp);主圖路徑不變。 */
+        this.status[floor] = "error";
       };
       img.src = url;
     } catch (e) {
@@ -2698,10 +2696,11 @@ function drawWeatherParticles() {
   }
   ctx.restore();
 }
-function drawThemeTileDetail(x, y, zone) {
+function drawThemeTileDetail(x, y, zone, mode3711) { /* 3-7-11 mode:static=烘入底圖快取,anim=逐幀動畫部分,未給=全部(相容舊呼叫) */
+  const _anim3711 = mode3711 === "anim", _static3711 = mode3711 === "static";
   const th = floorTheme(), f = S.player.floor, c = scr(x + 0.5, y + 0.5), h = hash2(x, y);
   ctx.save();
-  if (S.player.scene === "FIELD") { /* 10-4-5：群系地面細節（草葉/落楓/苔光/雪閃） */
+  if (S.player.scene === "FIELD" && !_anim3711) { /* 10-4-5：群系地面細節（草葉/落楓/苔光/雪閃） */
     const grp1045 = biomeGroup1045(f);
     if (grp1045 === 0 && h < 0.3) {
       ctx.strokeStyle = "rgba(140,220,150,.55)"; ctx.lineWidth = 1.6;
@@ -2719,7 +2718,7 @@ function drawThemeTileDetail(x, y, zone) {
     }
   }
   if (S.player.scene === "FIELD") {
-    if (f === 4 && zone === "water") {
+    if (!_static3711 && f === 4 && zone === "water") {
       ctx.strokeStyle = "rgba(140,220,255," + (0.35 + 0.25 * Math.sin(S.time * 2.2 + x + y)) + ")";
       ctx.lineWidth = 1.6;
       for (let i = 0;i < 2; i++) {
@@ -2727,7 +2726,7 @@ function drawThemeTileDetail(x, y, zone) {
         ctx.ellipse(c.x + (h - 0.5) * 22, c.y - 4 + i * 8, 13 - i * 4, 4.5, 0, 0.2, 2.9);
         ctx.stroke();
       }
-    } else if (f === 5 && h < 0.3) {
+    } else if (!_anim3711 && f === 5 && h < 0.3) {
       ctx.strokeStyle = "rgba(0,0,0,.45)";
       ctx.lineWidth = 1.3;
       ctx.beginPath();
@@ -2736,22 +2735,22 @@ function drawThemeTileDetail(x, y, zone) {
       ctx.lineTo(c.x + 13, c.y - 3);
       ctx.stroke();
     } else if (f === 6) {
-      ctx.strokeStyle = "rgba(30,24,16,.55)";
+      if (!_anim3711) { ctx.strokeStyle = "rgba(30,24,16,.55)";
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(c.x - 30, c.y);
       ctx.lineTo(c.x + 30, c.y);
       ctx.moveTo(c.x, c.y - 15);
       ctx.lineTo(c.x, c.y + 15);
-      ctx.stroke();
-      if (h < 0.16)
+      ctx.stroke(); }
+      if (!_static3711 && h < 0.16)
         drawGear(c.x, c.y, 10, S.time * 0.5 + h * 6, "rgba(255,215,106,.75)");
-    } else if (f === 7 && h < 0.35) {
+    } else if (!_anim3711 && f === 7 && h < 0.35) {
       ctx.fillStyle = "rgba(120,84,40,.5)";
       ctx.beginPath();
       ctx.ellipse(c.x + (h - 0.5) * 30, c.y + (h - 0.5) * 10, 6, 2.6, 0, 0, 7);
       ctx.fill();
-    } else if (f === 8) {
+    } else if (!_anim3711 && f === 8) {
       ctx.strokeStyle = "rgba(255,255,255,.75)";
       ctx.lineWidth = 2.4;
       ctx.beginPath();
@@ -2764,7 +2763,7 @@ function drawThemeTileDetail(x, y, zone) {
       ctx.moveTo(c.x - 2, c.y + 9);
       ctx.lineTo(c.x + 18, c.y - 4);
       ctx.stroke();
-    } else if (f === 9 && (x + y) % 7 === 0) {
+    } else if (!_static3711 && f === 9 && (x + y) % 7 === 0) {
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       ctx.strokeStyle = "rgba(255,215,106," + (0.55 + 0.3 * Math.sin(S.time * 2.4 + x)) + ")";
@@ -2774,7 +2773,7 @@ function drawThemeTileDetail(x, y, zone) {
       ctx.quadraticCurveTo(c.x, c.y - 8, c.x + 30, c.y + 4);
       ctx.stroke();
       ctx.restore();
-    } else if (f === 10 && zone === "carpet") {
+    } else if (!_anim3711 && f === 10 && zone === "carpet") {
       ctx.strokeStyle = "rgba(255,184,216,.55)";
       ctx.lineWidth = 1.4;
       ctx.beginPath();
@@ -2782,31 +2781,31 @@ function drawThemeTileDetail(x, y, zone) {
       ctx.stroke();
     }
   } else if (S.player.scene === "LABYRINTH") {
-    if (f === 4 && h < 0.25) {
+    if (!_anim3711 && f === 4 && h < 0.25) {
       ctx.strokeStyle = "rgba(90,200,220,.35)";
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.ellipse(c.x, c.y, 12, 4.5, 0, 0.2, 2.9);
       ctx.stroke();
     } else if (f === 6) {
-      ctx.strokeStyle = "rgba(24,18,10,.6)";
+      if (!_anim3711) { ctx.strokeStyle = "rgba(24,18,10,.6)";
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(c.x - 30, c.y);
       ctx.lineTo(c.x + 30, c.y);
       ctx.moveTo(c.x, c.y - 15);
       ctx.lineTo(c.x, c.y + 15);
-      ctx.stroke();
-      if (h < 0.12)
+      ctx.stroke(); }
+      if (!_static3711 && h < 0.12)
         drawGear(c.x, c.y, 9, -S.time * 0.45 + h * 6, "rgba(255,200,90,.7)");
-    } else if (f === 8) {
+    } else if (!_anim3711 && f === 8) {
       ctx.strokeStyle = "rgba(190,235,255,.55)";
       ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.moveTo(c.x - 15, c.y + 6);
       ctx.lineTo(c.x + 6, c.y - 8);
       ctx.stroke();
-    } else if (f === 9 && (x + y) % 8 === 0) {
+    } else if (!_static3711 && f === 9 && (x + y) % 8 === 0) {
       ctx.strokeStyle = "rgba(190,150,255,.5)";
       ctx.lineWidth = 1.6;
       ctx.beginPath();
@@ -3003,7 +3002,7 @@ var NPC_TEMPLATE_1046 = {
   sideLiberation: { body: "#e8e2d2", trim: "#c9a227", skin: "#e8b88a", hat: "none", acc: "book", label: "紀念碑管理人" },
   sideHerbalist: { body: "#5e8a4a", trim: "#fff2d8", skin: "#f0c8a8", hat: "hood", acc: "basket", label: "森本芽衣" }, /* 10-5：森本芽衣模板fallback（sprite優先，載入失敗不走通用小劍模板） */
   questPaladin: { body: "#fff2f7", trim: "#d88ab0", skin: "#f0c8a8", hat: "none", acc: "none", label: "星璃" },
-  blackcat376: { body: "#23202e", trim: "#c9a227", skin: "#e8c39a", hat: "catear", acc: "bell", label: "鈴鐺旅人・夜影" } /* 3-7-6 黑貓團短劇NPC專屬模板(黑衣貓耳+鈴鐺),非幾何佔位 */
+  blackcat376: { body: "#23202e", trim: "#c9a227", skin: "#e8c39a", hat: "catear", acc: "bell", label: "鈴鐺旅人・夜影" } /* 3-7-6 夜鈴團短劇NPC專屬模板(黑衣貓耳+鈴鐺),非幾何佔位 */
 };
 function drawNpcTemplate1046(p, cx, cy) { /* A1：人形模板（影/腿/袍甲/頭臉/帽飾/專屬配件），依 kind 配色 */
   const cfg = NPC_TEMPLATE_1046[p.kind] || { body: p.color && /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : "#3d7bd6", trim: "#ffd76a", skin: "#eec39a", hat: "hood", acc: "sword" };
@@ -3093,7 +3092,10 @@ function drawLabel(text, cx, cy, color, size) {
   ctx.save();
   const _sz = size || 12;
   ctx.font = "bold " + _sz + "px sans-serif";
-  const _w = ctx.measureText(text).width, _h = _sz + 7;
+  const _mk3711 = _sz + "|" + text; /* 3-7-11 名牌寬度快取(免每幀 measureText 排版) */
+  let _w = (S._labelWidthCache3711 = S._labelWidthCache3711 || new Map()).get(_mk3711);
+  if (_w == null) { _w = ctx.measureText(text).width; if (S._labelWidthCache3711.size > 512) S._labelWidthCache3711.clear(); S._labelWidthCache3711.set(_mk3711, _w); }
+  const _h = _sz + 7;
   const _rects = S._labelRects1045 = S._labelRects1045 || [];
   for (let _try = 0; _try < 5; _try++) /* 10-4-7：群聚名牌避讓加深 */ {
     const hit = _rects.some((r) => Math.abs(r.x - cx) < (r.w + _w) / 2 + 6 && Math.abs(r.y - cy) < (r.h + _h) / 2 + 2);
@@ -3281,7 +3283,14 @@ function drawRadialTown1065() {
   wallSeg(0.8, 55.2, 28.4, 55.2); wallSeg(35.6, 55.2, 55.2, 55.2);
   ctx.restore();
 }
-function drawFieldTerrain1065() {
+function drawFieldRiverSparkles3711() { /* 3-7-11 河面波光(逐幀動畫部分,靜態河道/橋/岩壁已烘入底圖快取) */
+  if (!S.player || S.player.floor === 4) return;
+  ctx.save(); clipMap3613(); ctx.lineCap = "round";
+  ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 2;
+  for (let i = 0; i < 22; i++) { const y = (i * 1.97 + S.time * 0.7) % 42, a = scr(fieldRiverCenterX1065(y) - 0.3, y), b = scr(fieldRiverCenterX1065(y) + 0.25, y + 0.5); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+  ctx.restore();
+}
+function drawFieldTerrain1065(staticOnly3711) {
   if (!S.player || S.player.floor === 4) return; /* F4 水都維持既有橋面水域 */
   const bp = biomeForFloor1045(S.player.floor);
   ctx.save(); clipMap3613(); ctx.lineCap = "round"; ctx.lineJoin = "round"; /* 3-6-13 河道/橋/邊界岩壁裁切於地圖內,不溢出邊界外 */
@@ -3291,8 +3300,8 @@ function drawFieldTerrain1065() {
   strokePts(riverPts(0), bp.bank || "#8a7a5c", 34);
   strokePts(riverPts(0), bp.river[1], 24);
   strokePts(riverPts(0), rgba1045(bp.river[0], 0.4), 11);
-  ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 2;
-  for (let i = 0; i < 22; i++) { const y = (i * 1.97 + S.time * 0.7) % 42, a = scr(fieldRiverCenterX1065(y) - 0.3, y), b = scr(fieldRiverCenterX1065(y) + 0.25, y + 0.5); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+  if (!staticOnly3711) { ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 2;
+  for (let i = 0; i < 22; i++) { const y = (i * 1.97 + S.time * 0.7) % 42, a = scr(fieldRiverCenterX1065(y) - 0.3, y), b = scr(fieldRiverCenterX1065(y) + 0.25, y + 0.5); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); } }
   /* 三座石橋 */
   for (const by of FIELD_SHAPE_1065.riverBridgesY) {
     const cxr = fieldRiverCenterX1065(by), a = scr(cxr - 2.3, by), b = scr(cxr + 2.3, by);
@@ -5135,7 +5144,9 @@ function drawBossGate(bd) {
 function draw() {
   const _drawT0_107 = performance.now(); /* 10-5-7 分段量測起點 */
   let _segBg107 = 0, _segDecor107 = 0, _segEnt107 = 0, _mark107 = _drawT0_107;
-  const _lap107 = (seg) => { const n = performance.now(); if (seg === "bg") _segBg107 += n - _mark107; else if (seg === "entities") _segEnt107 += n - _mark107; else _segDecor107 += n - _mark107; _mark107 = n; };
+  S._perfFrame3711 = (S._perfFrame3711 || 0) + 1; /* 3-7-11 分段量測抽樣:每6幀量1幀,避免每drawable performance.now() 開銷;stats 仍為抽樣平均 */
+  const _measure3711 = PERF107.measure && S._perfFrame3711 % 6 === 0;
+  const _lap107 = _measure3711 ? (seg) => { const n = performance.now(); if (seg === "bg") _segBg107 += n - _mark107; else if (seg === "entities") _segEnt107 += n - _mark107; else _segDecor107 += n - _mark107; _mark107 = n; } : () => {};
   try { ctx.filter = "none"; ctx.shadowBlur = 0; ctx.globalAlpha = 1; } catch (e) {} /* 3-6-5 每幀重置繪圖狀態,防黑影/filter殘留跨幀 */
   S._labelRects1045 = []; /* 10-4-5：名牌避讓矩形每幀重置 */
   S._labelsDrawn1017 = []; S._labelsSkipped1017 = []; /* 10-5-17：名牌繪製/離屏略過紀錄（DV 量測） */
@@ -5152,7 +5163,10 @@ function draw() {
       }
     }
   }
-  { const _mm1046 = document.getElementById("miniMap"); S._miniRect1046 = (_mm1046 && S.player.scene !== "BOSS" && !document.body.classList.contains("miniBig1062") && !document.body.classList.contains("miniIcon1062")) ? _mm1046.getBoundingClientRect() : null; } /* 10-4-6 B6：名牌避小地圖；10-5-17 首領房不避讓；10-6-2 大地圖置中/小圖示段不避讓（不把名牌推到大地圖下方） */
+  { /* 3-7-11 小地圖 rect 快取(僅視窗尺寸/模式變更時重測,免每幀 getBoundingClientRect 觸發 layout) */
+    const _mmKey3711 = S.W + "x" + S.H + "|" + (document.body.classList.contains("miniBig1062") ? "big" : document.body.classList.contains("miniIcon1062") ? "icon" : "small");
+    if (S._miniRectKey3711 !== _mmKey3711) { S._miniRectKey3711 = _mmKey3711; const _mm1046 = document.getElementById("miniMap"); S._miniRectCache3711 = _mm1046 ? _mm1046.getBoundingClientRect() : null; }
+    S._miniRect1046 = (S.player.scene !== "BOSS" && !document.body.classList.contains("miniBig1062") && !document.body.classList.contains("miniIcon1062")) ? S._miniRectCache3711 : null; } /* 10-4-6 B6：名牌避小地圖；10-5-17 首領房不避讓；10-6-2 大地圖置中/小圖示段不避讓（不把名牌推到大地圖下方） */
   if (canvas.width !== Math.round(innerWidth) || canvas.height !== Math.round(innerHeight))
     resize();
   ctx.fillStyle = S.player.scene === "TOWN" ? townThemeForFloor(S.player.floor).bg : S.player.scene === "BOSS" ? "#1e1226" : floorTheme().fieldBgColor;
@@ -5263,11 +5277,29 @@ function draw() {
         }
     }
     ctx.restore(); /* 3-6-13 配對上方save:裁切/震屏位移不洩漏到後續繪製與下一幀 */
+    /* 3-7-11 FIELD效能:靜態地面細節+野外河道/石橋/岩壁+群系罩色烘入底圖快取
+       (原逐幀重繪:全屏 alpha wash+寬筆觸河道+逐磚 detail,軟體渲染為 FIELD FPS 主因)。
+       圖層順序與原逐幀版相同(tiles->detail->terrain->wash);動畫部分(波光/齒輪/水紋)
+       逐幀疊在快取之上。快取關閉時本函式逐幀執行,結果相同。TOWN 河道/放射含動畫,維持逐幀。 */
+    if (S.player.scene === "FIELD" || S.player.scene === "LABYRINTH") {
+      const _vbS3711 = visibleTileBounds();
+      for (let y = _vbS3711.y0; y <= _vbS3711.y1; y++)
+        for (let x = _vbS3711.x0; x <= _vbS3711.x1; x++) {
+          if (!inCullView(x + 0.5, y + 0.5)) continue;
+          if (S.map.walls && S.map.walls[y][x] === 1) continue;
+          drawThemeTileDetail(x, y, sceneZoneAt(x, y).zone, "static");
+        }
+    }
+    if (S.player.scene === "FIELD") {
+      drawFieldTerrain1065(true);
+      ctx.fillStyle = biomeForFloor1045(S.player.floor).wash;
+      ctx.fillRect(-16, -16, S.W + 32, S.H + 32);
+    }
   };
   if (PERF107.flags.offscreenBgCache) {
     const _M107 = 128, _qx107 = Math.round(S.cam.x / _M107) * _M107, _qy107 = Math.round(S.cam.y / _M107) * _M107;
     if (!S.map._perfId107) S.map._perfId107 = Math.random().toString(36).slice(2);
-    const _key107 = [S.player.scene, S.player.floor, S.W, S.H, S.map._perfId107, _qx107, _qy107].join("|");
+    const _key107 = [S.player.scene, S.player.floor, S.W, S.H, S.map._perfId107, _qx107, _qy107, TileAssets.status[S.player.floor + ":floor"] || "-", TileAssets.status[S.player.floor + ":wall"] || "-"].join("|"); /* 3-7-11 地磚圖就緒後重烘一次 */
     if (PERF107.cache.key !== _key107 || !PERF107.cache.canvas) {
       PERF107.cache.misses++;
       if (!PERF107.cache.canvas) PERF107.cache.canvas = document.createElement("canvas");
@@ -5283,37 +5315,40 @@ function draw() {
   } else {
     _renderBgBase107();
   }
-  { /* 動畫 detail pass（迷宮/野外 theme detail，逐幀） */
-    const _vbD107 = visibleTileBounds();
-    for (let y = _vbD107.y0; y <= _vbD107.y1; y++)
-      for (let x = _vbD107.x0; x <= _vbD107.x1; x++) {
-        if (!inCullView(x + 0.5, y + 0.5)) continue;
-        if (S.map.walls && S.map.walls[y][x] === 1) continue;
-        if (S.player.scene === "LABYRINTH" || S.player.scene === "FIELD")
-          drawThemeTileDetail(x, y, sceneZoneAt(x, y).zone);
-      }
+  { /* 3-7-11 動畫 detail pass:僅動畫部分逐幀(靜態已烘入底圖快取);無動畫樓層整段跳過 */
+    const _f3711 = S.player.floor;
+    if ((S.player.scene === "FIELD" && (_f3711 === 4 || _f3711 === 6 || _f3711 === 9)) || (S.player.scene === "LABYRINTH" && (_f3711 === 6 || _f3711 === 9))) {
+      const _vbD107 = visibleTileBounds();
+      for (let y = _vbD107.y0; y <= _vbD107.y1; y++)
+        for (let x = _vbD107.x0; x <= _vbD107.x1; x++) {
+          if (!inCullView(x + 0.5, y + 0.5)) continue;
+          if (S.map.walls && S.map.walls[y][x] === 1) continue;
+          drawThemeTileDetail(x, y, sceneZoneAt(x, y).zone, "anim");
+        }
+    }
   }
   if (S.player.scene === "TOWN") { drawTownRiver1041(); drawRadialTown1065(); } /* 10-4-1 河道/橋面；10-6-5 放射主城（F1）地板之上、物件之下 */
-  if (S.player.scene === "FIELD") drawFieldTerrain1065(); /* 10-6-5 野外河道石橋/山谷邊界 */
-  if (S.player.scene === "TOWN" || S.player.scene === "FIELD") { /* 10-4-5：群系氛圍罩色 */
+  if (S.player.scene === "FIELD") drawFieldRiverSparkles3711(); /* 3-7-11 靜態地形已烘入快取,逐幀只畫河面波光 */
+  if (S.player.scene === "TOWN") { /* 10-4-5 群系氛圍罩色(FIELD 已烘入快取) */
     ctx.fillStyle = biomeForFloor1045(S.player.floor).wash;
     ctx.fillRect(-16, -16, S.W + 32, S.H + 32);
   }
   _lap107("bg");
   const drawables = [];
-  for (const d of S.groundDrops)
-    if (d.scene === S.player.scene && d.floor === S.player.floor)
+  for (const d of S.groundDrops) /* 3-7-11 以下 drawable 先 cull 再建 closure(判定與原 filter 相同) */
+    if (d.scene === S.player.scene && d.floor === S.player.floor && inCullView(d.x, d.y))
       drawables.push({ seg: "decor", x: d.x, y: d.y, d: d.x + d.y - 0.1, fn: () => {
         const s = worldToScreen(d.x, d.y);
         drawGroundDrop(d, s.x + S.W / 2 + S.cam.x, s.y + S.H / 2 + S.cam.y);
       } });
   for (const p of S.map.pillars)
-    drawables.push({ seg: "bg", x: p.x, y: p.y, d: p.x + p.y, fn: () => drawPillar(p) });
+    if (inCullView(p.x, p.y)) drawables.push({ seg: "bg", x: p.x, y: p.y, d: p.x + p.y, fn: () => drawPillar(p) });
   for (const d of S.map.decor || [])
-    drawables.push({ seg: "decor", x: d.x, y: d.y, d: d.x + d.y - 0.05, fn: () => drawDecor(d) });
+    if (inCullView(d.x, d.y)) drawables.push({ seg: "decor", x: d.x, y: d.y, d: d.x + d.y - 0.05, fn: () => drawDecor(d) });
   for (const o of S.map.obstacles || []) /* 10-4：不可穿越物件（10-6-5 decorOnly 只碰撞不重複繪製） */
-    if (!o.decorOnly1065) drawables.push({ seg: "decor", x: o.x, y: o.y, d: o.x + o.y, fn: () => drawObstacle104(o) });
+    if (!o.decorOnly1065 && inCullView(o.x, o.y)) drawables.push({ seg: "decor", x: o.x, y: o.y, d: o.x + o.y, fn: () => drawObstacle104(o) });
   for (const tr of S.map.traps || [])
+    if (inCullView(tr.x, tr.y))
     drawables.push({ seg: "decor", x: tr.x, y: tr.y, d: tr.x + tr.y - 0.2, fn: () => {
       const c0 = scr(tr.x, tr.y), ph = trapPhaseAt(tr, S.time);
       ctx.save();
@@ -5353,9 +5388,10 @@ function draw() {
       ctx.restore();
     } });
   for (const p of S.map.landmarks || [])
-    if (p.kind === "landmark")
+    if (p.kind === "landmark" && inCullView(p.x, p.y))
       drawables.push({ seg: "bg", x: p.x, y: p.y, d: p.x + p.y, fn: () => drawLandmark(p) });
   for (const p of S.map.props)
+    if (inCullView(p.x, p.y))
     drawables.push({ seg: "bg", x: p.x, y: p.y, d: p.x + p.y, fn: () => {
       if (p.kind === "portal") {
         drawLandmark(p);
@@ -5422,11 +5458,23 @@ function draw() {
     drawables.push({ seg: "bg", x: S.map.chest.x, y: S.map.chest.y, d: S.map.chest.x + S.map.chest.y, fn: () => drawTreasureChest(S.map.chest) });
   if (S.map.bossDoor)
     drawables.push({ seg: "bg", x: S.map.bossDoor.x, y: S.map.bossDoor.y, d: S.map.bossDoor.x + S.map.bossDoor.y, fn: () => drawBossGate(S.map.bossDoor) });
+  { /* 3-7-11 群聚名牌 rank 每幀預算一次(平方距離,免每怪 closure 內 filter+hypot) */
+    const _alive3711 = S.monsters.filter((m) => m.hp > 0);
+    for (const m of _alive3711) {
+      const _pd3711 = (m.x - S.player.x) ** 2 + (m.y - S.player.y) ** 2;
+      let _rank3711 = 0;
+      for (const o of _alive3711) {
+        if (o === m) continue;
+        const _dx3711 = o.x - m.x, _dy3711 = o.y - m.y;
+        if (_dx3711 * _dx3711 + _dy3711 * _dy3711 < 5.29 && (o.x - S.player.x) ** 2 + (o.y - S.player.y) ** 2 < _pd3711) _rank3711++;
+      }
+      m._rank3711 = _rank3711;
+    }
+  }
   for (const m of S.monsters)
-    if (m.hp > 0)
+    if (m.hp > 0 && inCullView(m.x, m.y))
       drawables.push({ seg: "entities", x: m.x, y: m.y, d: m.x + m.y, fn: () => { /* 10-4-7：群聚名牌血條防疊——普通怪群聚只留最近名牌，血條階梯錯位 */
-        const _nb1047 = S.monsters.filter((o) => o !== m && o.hp > 0 && Math.hypot(o.x - m.x, o.y - m.y) < 2.3);
-        const _rank1047 = _nb1047.filter((o) => dist(o, S.player) < dist(m, S.player)).length;
+        const _rank1047 = m._rank3711 || 0;
         const _showName1047 = m.isBoss || m.cfg.isElite || m.windup || _rank1047 === 0;
         drawEntity(m, m.cfg.color, m.isBoss ? 33 : m.cfg.isElite ? 20 : 15, _showName1047 ? m.cfg.name + (m.enraged ? "【狂暴】" : "") : null, false);
         if (m.hp < m.cfg.stats.maxHp || m.windup || m.isBoss || _rank1047 === 0) {
@@ -5796,8 +5844,8 @@ function draw() {
   drawMiniMap();
   const cs2 = getComputedStats();
   _lap107("decor"); /* 霧/天氣/預警/浮字/VFX/橫幅/血條/小地圖計入 decor */
-  PERF107.push("bg", _segBg107); PERF107.push("decor", _segDecor107);
-  PERF107.push("entities", _segEnt107); PERF107.push("draw", performance.now() - _drawT0_107);
+  if (_measure3711) { PERF107.push("bg", _segBg107); PERF107.push("decor", _segDecor107); PERF107.push("entities", _segEnt107); } /* 3-7-11 抽樣幀才入統計 */
+  PERF107.push("draw", performance.now() - _drawT0_107);
   const _dvInfoElStep7 = document.getElementById("dvInfo");
   if (_dvInfoElStep7) _dvInfoElStep7.textContent = "FPS " + Math.round(S.fps) + " 怪物 " + S.monsters.filter((m) => m.hp > 0).length + " 攻" + cs2.atk + " 速" + cs2.moveSpeed.toFixed(2) + " 硬直" + cs2.recovery.toFixed(2) + "s 自由點" + (S.player.freePoints || 0);
 }

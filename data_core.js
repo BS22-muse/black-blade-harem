@@ -31,7 +31,7 @@ var CONFIG = {
   DEATH_KEY: "bbh_stage2_death_v1",
   ASSETS: { player: "", slime: "" }
 };
-var VERSION_INFO = {"version":"3-7-10","build":"3-7-10","label":"3-7-10","summary":"《黑刀》3-7-10：左邊任務列表顯示所有已接未解完任務。","highlights":["3-7-10：左邊任務列表列出主線/支線/人物等已接未解完任務","3-7-9：緹娜的商隊房屋改放情報官夜月薰旁的房屋，專屬商隊房子圖","3-7-9：嘟嘟滾地四幀頭都往右、每幀 450ms 慢滾"],"changelog":[{"build":"3-7-10","note":"左邊任務列表顯示所有已接未解完任務（主線/支線/人物羈絆/情報/祈願/新年）"},{"build":"3-7-9","note":"商隊房屋移至情報官旁＋商隊房子圖；嘟嘟滾地四幀朝右、450ms/幀"},{"build":"3-7-8","note":"迷宮篇最終紀念照收錄相簿（F3 假寶箱清場後解鎖）"},{"build":"3-7-7","note":"嘟嘟篇最終章紀念照收錄相簿（F8 轉交後解鎖）"},{"build":"3-7-6","note":"F3 黑貓團短劇、假寶箱封閉房與 F3–F20 雙寶箱"},{"build":"3-7-5","note":"嘟嘟狀態機、商隊房屋駐點與 F8 交接定位"},{"build":"3-7-4","note":"語氣卡、嘟嘟移交緹娜、互動預留與文案去重"},{"build":"3-7-3","note":"文案微穿幫修正；旗標拼字整理（舊存檔相容）"},{"build":"3-7-2","note":"去梗殘留清理；角色劇情對齊；沙灘篇銜接錨點"},{"build":"3-7-1","note":"第 3～20 層主線順稿；稱呼、戰技用語與領主名稱統一"},{"build":"3-7","note":"前三層主線劇情改寫與領主更名；開場流程整理；版本資訊精簡玩家版"},{"build":"3-6-13","note":"站立造型與新年套裝圖修正；地圖邊緣顯示修正"},{"build":"3-6-12","note":"版本資訊移入系統選單"},{"build":"3-6-11","note":"祈願少女新圖；情報 NPC 夜月薰；嘟嘟動畫修正"},{"build":"3-6-10","note":"主線追蹤標示樓層；回報與進度順序修正；拍照先秀紀念卡"},{"build":"3-6-9","note":"七位夥伴新年圖定版；紀念相簿精簡"}]};
+var VERSION_INFO = {"version":"3-7-11","build":"3-7-11","label":"3-7-11","summary":"《黑刀》3-7-11：夜鈴團改名、野外效能與面板浮層修正。","highlights":["3-7-11：夜鈴團改名＋野外效能＋手冊/成就浮層＋地標 fallback","3-7-10：左邊任務列表列出主線/支線/人物等已接未解完任務","3-7-9：緹娜的商隊房屋改放情報官夜月薰旁的房屋，專屬商隊房子圖","3-7-9：嘟嘟滾地四幀頭都往右、每幀 450ms 慢滾"],"changelog":[{"build":"3-7-11","note":"夜鈴團改名（相關稱呼全面更名）；野外打怪效能優化；冒險手冊與成就離開/關閉浮層不再遮字；地標圖載入失敗改走幾何地標防 404"},{"build":"3-7-10","note":"左邊任務列表顯示所有已接未解完任務（主線/支線/人物羈絆/情報/祈願/新年）"},{"build":"3-7-9","note":"商隊房屋移至情報官旁＋商隊房子圖；嘟嘟滾地四幀朝右、450ms/幀"},{"build":"3-7-8","note":"迷宮篇最終紀念照收錄相簿（F3 假寶箱清場後解鎖）"},{"build":"3-7-7","note":"嘟嘟篇最終章紀念照收錄相簿（F8 轉交後解鎖）"},{"build":"3-7-6","note":"F3 夜鈴團短劇、假寶箱封閉房與 F3–F20 雙寶箱"},{"build":"3-7-5","note":"嘟嘟狀態機、商隊房屋駐點與 F8 交接定位"},{"build":"3-7-4","note":"語氣卡、嘟嘟移交緹娜、互動預留與文案去重"},{"build":"3-7-3","note":"文案微穿幫修正；旗標拼字整理（舊存檔相容）"},{"build":"3-7-2","note":"去梗殘留清理；角色劇情對齊；沙灘篇銜接錨點"},{"build":"3-7-1","note":"第 3～20 層主線順稿；稱呼、戰技用語與領主名稱統一"},{"build":"3-7","note":"前三層主線劇情改寫與領主更名；開場流程整理；版本資訊精簡玩家版"},{"build":"3-6-13","note":"站立造型與新年套裝圖修正；地圖邊緣顯示修正"},{"build":"3-6-12","note":"版本資訊移入系統選單"},{"build":"3-6-11","note":"祈願少女新圖；情報 NPC 夜月薰；嘟嘟動畫修正"},{"build":"3-6-10","note":"主線追蹤標示樓層；回報與進度順序修正；拍照先秀紀念卡"},{"build":"3-6-9","note":"七位夥伴新年圖定版；紀念相簿精簡"}]};
 var CAPE_COLORS = { deepBlue: { name: "深藍披風", hex: "#1d3f8e" }, crimson: { name: "赤紅披風", hex: "#a51f2d" }, emerald: { name: "翠綠披風", hex: "#177245" } };
 var ONBOARDING_FLOW = { beamMs: 2800, defaultName: "無名先鋒者", maxNameLen: 12, capeColors: Object.keys(CAPE_COLORS), initial: { charId: "NOVICE", weaponId: "WPN_TRAINING_SWORD", col: 100, potions: 3 } };
 var FLOOR_CONFIG = {
@@ -1448,7 +1448,7 @@ var ACH_ICON_219=["ach_explore","ach_hunt","ach_economy","ach_forge","ach_teamwo
 function openAchievements() {
   achCheck("open");
   var p = S.player, unlocked = achUnlockedCount(false);
-  var h = '<div style="max-height:76vh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding-right:4px;text-align:left">';
+  var h = '<div class="achScroll3711" style="overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding-right:4px;padding-bottom:16px;text-align:left">'; /* 3-7-11 捲動區與底部關閉列分離 */
   h += '<h2><img class="bbhAchBadge219" data-icon219="currency_medal" src="./assets/ui/icons/currency_medal.png" alt=""> 成就（' + unlocked + '/100）</h2>';
   h += "<p>獎勵以稱號／徽章／少量分材／重鑄胚子為主，不發放大量 金幣。已獲得稱號：" + (p.titles.length ? p.titles.join("、") : "（尚無）") + "</p>";
   var reg = achRegistryCheck103();
@@ -1465,7 +1465,7 @@ function openAchievements() {
         + "<br><small>" + d.cond + "｜獎勵：" + d.reward + (done ? "｜" + new Date(rec.unlockedAt).toLocaleDateString() : "") + "</small></div></div>";
     });
   });
-  h += '</div><button data-close="1">關閉</button>';
+  h += '</div><div class="panelFoot3711"><button data-close="1">關閉</button></div>';
   showPanel(h);
   var cb = document.querySelector("[data-close]");
   if (cb) cb.onclick = closePanel;

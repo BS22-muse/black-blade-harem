@@ -2171,14 +2171,14 @@ function meow220() {
   } catch (e) { return false; }
 }
 
-/* ===== 3-7-6 F3黑貓團短劇NPC+假寶箱封閉房+F3-F20雙寶箱 =====
-   黑貓線維持待確認留白,不綁入隊角色;高壓/封閉房零顏文字。
+/* ===== 3-7-6 F3夜鈴團短劇NPC+假寶箱封閉房+F3-F20雙寶箱 =====
+   夜鈴線維持待確認留白,不綁入隊角色;高壓/封閉房零顏文字。
    旗標: f3_blackcat_npc_seen/f3_blackcat_field_done/f3_mimic_room_locked/
    f3_blackcat_echo_seen/floor_dual_chest_rule + chestOpenedDual獨立旗標。 */
 var BLACKCAT376_LINES = {
-  seen: ["夜影：「最近古林裡多了批穿黑衣的刺客，專挑貪箱子的冒險者下手——傳聞都管那套叫『黑貓團』的局。」","系統：「已記錄黑貓團與迷宮殺人事件傳聞。先去野外清幾隻刺客摸清暗號，再進迷宮留意假寶箱。」"],
-  field: ["旁白：「野外影縫忍殺者退散後，地上遺留半截泛著冷光的鈴鐺。」","系統：「取得黑貓暗號線索；其餘刺客將分布於 F3 迷宮各地與伏擊房。」"],
-  echo: ["夜影：「鈴鐺聲停了。黑貓團的局破了——至於那道剪影是誰，傳聞還沒給答案。」","系統：「黑貓線維持待確認；古林鈴鐺已記錄於冬祭古林追憶。」"]
+  seen: ["夜影：「最近古林裡多了批穿黑衣的刺客，專挑貪箱子的冒險者下手——傳聞都管那套叫『夜鈴團』的局。」","系統：「已記錄夜鈴團與迷宮殺人事件傳聞。先去野外清幾隻刺客摸清暗號，再進迷宮留意假寶箱。」"],
+  field: ["旁白：「野外影縫忍殺者退散後，地上遺留半截泛著冷光的鈴鐺。」","系統：「取得夜鈴暗號線索；其餘刺客將分布於 F3 迷宮各地與伏擊房。」"],
+  echo: ["夜影：「鈴鐺聲停了。夜鈴團的局破了——至於那道剪影是誰，傳聞還沒給答案。」","系統：「夜鈴線維持待確認；古林鈴鐺已記錄於冬祭古林追憶。」"]
 };
 function ensureBlackcat376() {
   ensureStoryState();
@@ -2206,9 +2206,9 @@ function blackcatOnKill376(m) {
     f.f3_blackcat_field_kills = (f.f3_blackcat_field_kills || 0) + 1;
     if (f.f3_blackcat_field_kills >= 3) {
       f.f3_blackcat_field_done = true;
-      S.bannerColor = null; S.banner = "取得黑貓暗號線索：半截泛著冷光的鈴鐺。"; S.bannerT = 3.5;
+      S.bannerColor = null; S.banner = "取得夜鈴暗號線索：半截泛著冷光的鈴鐺。"; S.bannerT = 3.5;
       logMsg("system", BLACKCAT376_LINES.field.join(" "));
-    } else { S.bannerColor = null; S.banner = "黑貓團野外清剿 " + f.f3_blackcat_field_kills + "／3"; S.bannerT = 2; }
+    } else { S.bannerColor = null; S.banner = "夜鈴團野外清剿 " + f.f3_blackcat_field_kills + "／3"; S.bannerT = 2; }
     save(true);
   }
 }
@@ -2274,7 +2274,7 @@ function checkMimic376() {
   const col = scaledCol(450, 3, "chest"); S.player.col += col; addItem("POTION_HP_SMALL", 2);
   S.bannerColor = null; S.banner = "封鎖解除！金幣 +" + col + "、藥水 x2" + bellMsg; S.bannerT = 4;
   if (unlockAlbum368("heidao_3_7_8_maze_finale_648dbe")) { S.banner = "封鎖解除！金幣 +" + col + "、藥水 x2" + bellMsg + "｜📸 迷宮篇最終紀念照已收錄相簿"; S.bannerT = 5; } /* 3-7-8 清場拿到紀念照,合併Banner不蓋獎勵 */
-  logMsg("system", "旁白：「門開一瞬，石柱旁閃過一道黑貓剪影，鈴鐺輕響後歸於沉寂。」");
+  logMsg("system", "旁白：「門開一瞬，石柱旁閃過一道夜鈴剪影，鈴鐺輕響後歸於沉寂。」");
   S._mimic376 = null; save(true); return true;
 }
 function resetMimic376(reason) {

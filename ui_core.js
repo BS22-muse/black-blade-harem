@@ -377,13 +377,16 @@ function updatePatch6UI() {
   if (typeof syncChatDock === "function") syncChatDock(); /* 10-3-1 城鎮判定/離城自動縮回 */
   const p = clamp(S.player.hp / maxHp(), 0, 1);
   const fill = document.getElementById("hpFill");
-  if (fill) {
-    fill.style.width = p * 100 + "%";
-    fill.style.background = hpColor(p);
+  if (fill) { /* 3-7-11 HUD style 寫入守門(值未變不寫,免逐幀 repaint) */
+    const _hw3711 = Math.round(p * 1000) / 10 + "%", _hb3711 = hpColor(p);
+    if (_uiCache.hpFillW3711 !== _hw3711) { _uiCache.hpFillW3711 = _hw3711; fill.style.width = _hw3711; }
+    if (_uiCache.hpFillB3711 !== _hb3711) { _uiCache.hpFillB3711 = _hb3711; fill.style.background = _hb3711; }
   }
   const ef = document.getElementById("expFill");
-  if (ef)
-    ef.style.width = clamp(S.player.exp / (500 * S.player.level), 0, 1) * 100 + "%";
+  if (ef) {
+    const _ew3711 = Math.round(clamp(S.player.exp / (500 * S.player.level), 0, 1) * 1000) / 10 + "%";
+    if (_uiCache.expFillW3711 !== _ew3711) { _uiCache.expFillW3711 = _ew3711; ef.style.width = _ew3711; }
+  }
   {
     const _af = document.getElementById("avatarFace"), _acfg = charSpriteConfig(S.player.leaderId);
     if (_af) {
@@ -419,7 +422,9 @@ function updatePatch6UI() {
         _setText("partnerNum1062", "HP " + Math.ceil(S.partner.hp) + "/" + _pmax1017);
         _setText("partnerLabel1017", S.partner.down ? "力竭" : _swOk1017 ? "SW READY" : (S.player.switchCd || 0) > 0 ? "SW " + S.player.switchCd.toFixed(0) + "s" : ""); /* SW 狀態保留條下小字 */
         const _pf1017 = document.getElementById("partnerFill1017");
-        if (_pf1017) { _pf1017.style.width = _pp1017 * 100 + "%"; _pf1017.style.background = S.partner.down ? "#888" : hpColor(_pp1017); }
+        if (_pf1017) { const _pw3711 = Math.round(_pp1017 * 1000) / 10 + "%", _pb3711 = S.partner.down ? "#888" : hpColor(_pp1017);
+          if (_uiCache.pFillW3711 !== _pw3711) { _uiCache.pFillW3711 = _pw3711; _pf1017.style.width = _pw3711; }
+          if (_uiCache.pFillB3711 !== _pb3711) { _uiCache.pFillB3711 = _pb3711; _pf1017.style.background = _pb3711; } }
       } else _pb1017.hidden = true;
     }
     /* 10-5-17：首領房小地圖關閉、王血條右側多段（hpBars 有幾條放幾條，雙子每單位各一組） */
@@ -448,7 +453,7 @@ function updatePatch6UI() {
     if (document.getElementById("hudMini1067")) {
       _setText("hudMiniName1067", barName1062(S.player.leaderId));
       const _mf1067 = document.getElementById("hudMiniFill1067");
-      if (_mf1067) _mf1067.style.width = (p * 100) + "%";
+      if (_mf1067 && _uiCache.miniFillW3711 !== _uiCache.hpFillW3711) { _uiCache.miniFillW3711 = _uiCache.hpFillW3711; _mf1067.style.width = _uiCache.hpFillW3711; }
       const _place1067 = String((LOCATION_NAMES[S.player.scene] && LOCATION_NAMES[S.player.scene][S.player.floor]) || (FLOOR_CONFIG[S.player.floor] ? FLOOR_CONFIG[S.player.floor].name : S.player.scene)).replace(/（.*）$/, "");
       const _wpn1067 = (ITEM_CONFIG[S.player.equip && S.player.equip.WEAPON] || {}).name || "未裝備";
       _setText("hudMiniSub1067", (S.player.scene === "TOWN" ? "◆ 休整區・" : "◆ ") + _place1067 + "    EQUIPPED・" + _wpn1067);
@@ -460,7 +465,8 @@ function updatePatch6UI() {
           _setText("hudMiniPartnerName1067", barName1062(S.partner.id));
           const _pm1067 = partnerMaxHp();
           const _mpf1067 = document.getElementById("hudMiniPartnerFill1067");
-          if (_mpf1067) _mpf1067.style.width = (clamp(S.partner.hp / _pm1067, 0, 1) * 100) + "%";
+          if (_mpf1067) { const _mpw3711 = Math.round(clamp(S.partner.hp / _pm1067, 0, 1) * 1000) / 10 + "%";
+            if (_uiCache.mpFillW3711 !== _mpw3711) { _uiCache.mpFillW3711 = _mpw3711; _mpf1067.style.width = _mpw3711; } }
           _setText("hudMiniPartnerHp1067", "HP " + Math.ceil(S.partner.hp) + "/" + _pm1067);
         } else _mp1067.hidden = true;
       }
@@ -480,16 +486,22 @@ function updatePatch6UI() {
       mds.style.display = fp > 0 ? "block" : "none";
   }
   const qp = document.getElementById("questPanel");
-  const qt = questText();
-  if (qp && _uiCache.quest !== qt) {
-    _uiCache.quest = qt;
-    qp.innerHTML = qt;
+  const _now3711 = performance.now(); /* 3-7-11 任務文字組裝節流200ms(原每幀組大字串+掃任務表) */
+  if (qp && (_uiCache.questAt3711 == null || _now3711 - _uiCache.questAt3711 >= 200)) {
+    _uiCache.questAt3711 = _now3711;
+    const qt = questText();
+    if (_uiCache.quest !== qt) {
+      _uiCache.quest = qt;
+      qp.innerHTML = qt;
+    }
   }
   syncQuestTop367(false); /* 3-6-7 250ms節流:搭檔列出現/視窗resize後自動避讓 */
   updateItemBarCounts1063(); syncEquipUpgradeDots1064(); /* 10-6-4 紅點（400ms節流）／10-6-3 依快捷列格位更新數量/藥水冷卻 */
   const ib = document.querySelector("#combat button[data-act=interact]");
-  if (ib)
-    ib.classList.toggle("ready", nearInteractable());
+  if (ib) { /* 3-7-11 互動判定節流100ms(原每幀掃 props+LOS) */
+    if (_uiCache.nearAt3711 == null || _now3711 - _uiCache.nearAt3711 >= 100) { _uiCache.nearAt3711 = _now3711; _uiCache.nearVal3711 = nearInteractable(); }
+    ib.classList.toggle("ready", !!_uiCache.nearVal3711);
+  }
   document.body.classList.toggle("inCombat109", S.player.scene !== "TOWN" && !S.player.dead); /* 10-5-9 戰鬥場景底部系統鈕低干擾 */
   document.body.classList.toggle("inTown1010", S.player.scene === "TOWN"); /* 10-5-10 城鎮防疊情境標記 */
   {
@@ -513,14 +525,17 @@ function updatePatch6UI() {
   }
   if (S.bannerT <= 0)
     S._lastBannerLogged = "";
-  for (const _n of NPC_CONFIG.TOWN_NPCS)
-    npcLines[_n.kind] = _n.name + "：" + _n.greeting;
-  npcLines.storyRapier = "艾比：救命……先清光周圍的怪物！";
-  npcLines.questPartnerTamer = "艾波：小龍受傷了，幫幫我……";
-  npcLines.storyAxe = "艾莉兒：影縫忍殺者太快了，幫我一把！";
-  npcLines.storyElf = "艾利：水都的運河很安靜，我們一起走吧。";
-  npcLines.questBlack = "波琳：跟緊我的劍。";
-  npcLines.questElf9 = "艾利：前面的路，我們一起走。";
+  if (!_uiCache.npcLinesInit3711) { /* 3-7-11 靜態台詞表只建一次(原每幀重建) */
+    _uiCache.npcLinesInit3711 = 1;
+    for (const _n of NPC_CONFIG.TOWN_NPCS)
+      npcLines[_n.kind] = _n.name + "：" + _n.greeting;
+    npcLines.storyRapier = "艾比：救命……先清光周圍的怪物！";
+    npcLines.questPartnerTamer = "艾波：小龍受傷了，幫幫我……";
+    npcLines.storyAxe = "艾莉兒：影縫忍殺者太快了，幫我一把！";
+    npcLines.storyElf = "艾利：水都的運河很安靜，我們一起走吧。";
+    npcLines.questBlack = "波琳：跟緊我的劍。";
+    npcLines.questElf9 = "艾利：前面的路，我們一起走。";
+  }
   for (const pr of S.map.props) {
     if (npcLines[pr.kind] && dist(S.player, pr) < 2.4 && hasLOS(S.player, pr)) {
       const now = Date.now();
@@ -1555,6 +1570,10 @@ function updateTouchCd() { /* 10-4：技能可用亮黃高亮、冷卻中灰色�
     if (!b)
       continue;
     const cd = map2[k][0], mx = map2[k][1], ready = cd <= 0;
+    /* 3-7-11 CD鈕 DOM 寫入節流:狀態/秒數(0.1s)/conic角度(4deg)未變不重寫 style/title/aria(免逐幀 repaint) */
+    const _sig3711 = ready ? "r" : "c" + Math.round(cd * 10) + "|" + Math.round(Math.min(1, cd / mx) * 90);
+    if (b._cdSig3711 === _sig3711) continue;
+    b._cdSig3711 = _sig3711;
     b.dataset.cdState = ready ? "ready" : "cooling";
     b.classList.toggle("cdReady104", ready && !!skillKeys104[k]);
     b.classList.toggle("cdCooling104", !ready);
@@ -1590,9 +1609,14 @@ var joyKnob = document.getElementById("joyKnob");
    使蘑菇頭偏離中心）；pointer＋touch 雙通道、window 層追蹤 move/up，
    不依賴 setPointerCapture 成功（真機 Safari/iframe 捕捉失敗或手勢接管
    pointercancel 時 touch 通道仍可拖動），放開/取消/失焦一律回中停止。 */
-function joyKnobCenter() {
+var _joyCenterCache3711 = null;
+function joyKnobCenter() { /* 3-7-11 rect 快取(視窗尺寸變更才重測,免每幀2次 getBoundingClientRect 觸發 layout) */
+  const _key3711 = innerWidth + "x" + innerHeight;
+  if (_joyCenterCache3711 && _joyCenterCache3711.key === _key3711) return _joyCenterCache3711.val;
   const r = joy.getBoundingClientRect(), k = joyKnob.getBoundingClientRect();
-  return { left: (r.width - k.width) / 2, top: (r.height - k.height) / 2, travel: Math.max(12, r.width / 2 - k.width / 2 - 1) };
+  const val = { left: (r.width - k.width) / 2, top: (r.height - k.height) / 2, travel: Math.max(12, r.width / 2 - k.width / 2 - 1) };
+  _joyCenterCache3711 = { key: _key3711, val };
+  return val;
 }
 function joyReset() {
   S.joyId = null;
@@ -1627,8 +1651,9 @@ function syncJoyKnob() {
     return;
   const dx = (keys["d"] || keys["arrowright"] ? 1 : 0) - (keys["a"] || keys["arrowleft"] ? 1 : 0), dy = (keys["s"] || keys["arrowdown"] ? 1 : 0) - (keys["w"] || keys["arrowup"] ? 1 : 0), l = Math.hypot(dx, dy) || 1;
   const c = joyKnobCenter(), off = dx || dy ? Math.min(20, c.travel) : 0;
-  joyKnob.style.left = c.left + dx / l * off + "px";
-  joyKnob.style.top = c.top + dy / l * off + "px";
+  const _jl3711 = c.left + dx / l * off + "px", _jt3711 = c.top + dy / l * off + "px"; /* 3-7-11 未變不寫 style */
+  if (joyKnob._lastLeft3711 !== _jl3711) { joyKnob._lastLeft3711 = _jl3711; joyKnob.style.left = _jl3711; }
+  if (joyKnob._lastTop3711 !== _jt3711) { joyKnob._lastTop3711 = _jt3711; joyKnob.style.top = _jt3711; }
 }
 function ensureSprintButton() { /* 10-5-10：疾跑移出菱形群，歸左下搖桿旁 #joySide1010 緊湊圓鈕 */
   const c = document.getElementById("joySide1010");
@@ -2732,17 +2757,28 @@ function drawMiniMap(force) {
   if (!force && now - S._lastMiniDraw < 90)
     return;
   S._lastMiniDraw = now;
-  const g = cv.getContext("2d");
+  let g = cv.getContext("2d");
   if (!g)
     return;
   const SZ = cv.width;
-  g.fillStyle = "#000";
-  g.fillRect(0, 0, SZ, SZ);
   const sc = SZ / Math.max(S.map.w, S.map.h), ox = (SZ - S.map.w * sc) / 2, oy = (SZ - S.map.h * sc) / 2;
   const fog = fogActive() && !(document.getElementById("minimap") && document.getElementById("minimap").checked);
   if (fog)
     revealFog();
   const seen = (x, y) => !fog || S.fogSeen.has(Math.floor(x) + "," + Math.floor(y));
+  /* 3-7-11 小地圖靜態底圖快取(地磚/河道/野外輪廓;原每90ms全圖逐格重繪+fieldShape逐格三角函數)。
+     動態點位(怪/NPC/玩家/任務脈衝)仍逐次繪製;迷霧以已探索格數入 key,探索推進自動重烘。 */
+  if (!S.map._miniId3711) S.map._miniId3711 = Math.random().toString(36).slice(2);
+  const _miniBaseKey3711 = [S.player.scene, S.player.floor, SZ, S.map._miniId3711, fog ? S.fogSeen.size : 0].join("|");
+  if (S._miniBaseCache3711 && S._miniBaseCache3711.key === _miniBaseKey3711) {
+    g.drawImage(S._miniBaseCache3711.canvas, 0, 0);
+  } else {
+    const _base3711 = document.createElement("canvas");
+    _base3711.width = SZ; _base3711.height = SZ;
+    const _mainG3711 = g;
+    g = _base3711.getContext("2d");
+    g.fillStyle = "#000";
+    g.fillRect(0, 0, SZ, SZ);
   for (let y = 0;y < S.map.h; y++)
     for (let x = 0;x < S.map.w; x++) {
       if (fog && !S.fogSeen.has(x + "," + y))
@@ -2802,6 +2838,10 @@ function drawMiniMap(force) {
     for (const _d of S.map.decor || [])
       if (_d.kind === "krumlovHouse") { g.beginPath(); g.arc(ox + _d.x * sc, oy + _d.y * sc, 3, 0, 7); g.fill(); }
     g.restore();
+  }
+    S._miniBaseCache3711 = { key: _miniBaseKey3711, canvas: _base3711 };
+    g = _mainG3711;
+    g.drawImage(_base3711, 0, 0);
   }
   const dot = (x, y, color, r) => {
     g.fillStyle = color;
@@ -4167,7 +4207,7 @@ function openStoryLog(floor, tab) {
   tab = tab || "main";
   const f = Math.min(20, Math.max(1, floor || 1));
   const tabs = '<div class="storyLogTabs handbookTabs"><button data-handtab="main" class="' + (tab === "main" ? "sel" : "") + '">⚔️ 主線</button><button data-handtab="bond" class="' + (tab === "bond" ? "sel" : "") + '">\uD83D\uDC9E 人物</button><button data-handtab="side" class="' + (tab === "side" ? "sel" : "") + '">\uD83C\uDFA3 支線</button><button data-handtab="story" class="' + (tab === "story" ? "sel" : "") + '">\uD83D\uDCD6 劇情</button></div>';
-  let h = "<h2>\uD83D\uDCD6 冒險手冊（Adventure Log）</h2>" + tabs;
+  let h = '<div class="handbookScroll3711"><h2>\uD83D\uDCD6 冒險手冊（Adventure Log）</h2>' + tabs; /* 3-7-11 捲動區與底部離開列分離,浮層不遮字 */
   if (tab === "bond") {
     const bs = S.player.bondStories || {};
     h += "<p>7 位夥伴個人羈絆線：通關指定樓層後駐守該層城鎮（\uD83D\uDC9E），以指定角色為主控隊長對話推進 3 幕獲得永久加成；非指定隊長只會閒聊。</p>";
@@ -4216,7 +4256,7 @@ function openStoryLog(floor, tab) {
       h += "</div>";
     });
   }
-  h += '<button data-close="1">離開</button>';
+  h += '</div><div class="panelFoot3711"><button data-close="1">離開</button></div>';
   showPanel(h);
   document.querySelectorAll("[data-storyfloor]").forEach((b) => b.onclick = () => openStoryLog(+b.dataset.storyfloor, "main"));
   document.querySelectorAll("[data-handtab]").forEach((b) => b.onclick = () => openStoryLog(f, b.dataset.handtab));
