@@ -530,7 +530,7 @@ function updatePatch6UI() {
     for (const _n of NPC_CONFIG.TOWN_NPCS)
       npcLines[_n.kind] = _n.name + "：" + _n.greeting;
     npcLines.storyRapier = "艾比：救命……先清光周圍的怪物！";
-    npcLines.questPartnerTamer = "艾波：小龍受傷了，幫幫我……";
+    npcLines.questPartnerTamer = "艾波：嘟嘟受傷了，幫幫我……";
     npcLines.storyAxe = "艾莉兒：影縫忍殺者太快了，幫我一把！";
     npcLines.storyElf = "艾利：水都的運河很安靜，我們一起走吧。";
     npcLines.questBlack = "波琳：跟緊我的劍。";
